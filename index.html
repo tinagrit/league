@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#07171d">
   <meta name="description" content="An interactive League of Legends item shop powered by local Data Dragon assets.">
-  <title>League Item Shop</title>
+  <title>League Item Puzzle</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,11 +14,25 @@
 
     <section class="shop-window" id="shop" aria-label="Item shop">
       <aside class="utility-panel" aria-label="Quick-buy items and inventory">
-        <section class="utility-section">
+        <div class="utility-section heading-section">
+          <h1>League Item<br>Puzzle</h1>
+        </div>
+        <div class="utility-section instruction-section">
+          <p class="title">Goal</p>
+          <p>Buy items to match the generated stats as closely as possible.</p>
+        </div>
+
+        <section class="utility-section utility-drawer elixir-section">
+          <button class="utility-tab" type="button" aria-label="Show elixirs" title="Elixirs">
+            <img src="dragontail/16.20.1/img/item/2138.png" alt="">
+          </button>
           <div class="quick-grid" id="utilityItems"></div>
         </section>
 
-        <section class="utility-section boots-section">
+        <section class="utility-section utility-drawer boots-section">
+          <button class="utility-tab" type="button" aria-label="Show boots" title="Boots">
+            <img src="dragontail/16.20.1/img/item/1001.png" alt="">
+          </button>
           <div class="quick-grid" id="bootItems"></div>
         </section>
 

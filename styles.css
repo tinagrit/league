@@ -58,7 +58,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   width: 100vw;
   height: 100vh;
   display: grid;
-  grid-template-columns: 218px minmax(560px, 1fr) 370px;
+  grid-template-columns: 238px minmax(510px, 1fr) 370px;
   border: 0;
   background: rgba(5, 22, 27, .985);
   box-shadow: 0 30px 90px rgba(0, 0, 0, .72), 0 0 0 1px #071116, inset 0 0 80px rgba(0,0,0,.2);
@@ -71,6 +71,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
 /* Left quick-buy pane */
 
 .utility-panel {
+  position: relative;
   min-height: 0;
   display: grid;
   grid-template-rows: auto auto 1fr;
@@ -78,7 +79,33 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   background: linear-gradient(150deg, rgba(9, 37, 43, .98), rgba(4, 18, 22, .99));
 }
 
-.utility-section { padding: 14px 14px 13px; border-bottom: 1px solid #4e4d32; }
+.utility-section.heading-section h1 {
+  margin: 0;
+  font-size: 30px;
+  text-align: center;
+}
+
+.utility-section.heading-section,
+.utility-section.instruction-section {
+  border-bottom: 1px solid #1c3941;
+}
+
+
+.utility-section.instruction-section p {
+    margin: 0 0 10px 0;
+    padding-left: 5px;
+    padding-right: 50px;
+    color: #9dafae;
+    line-height: 1.55;
+}
+
+.utility-section.instruction-section p.title {
+    color: #d0b45f;
+    font-weight: 600;
+    margin: 0 0 2px 0;
+}
+
+.utility-section { padding: 14px 14px 13px; }
 .utility-section h2,
 .builds-into-section h2 {
   margin: 0 0 12px;
@@ -89,9 +116,68 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   text-transform: uppercase;
 }
 
-.boots-section { padding-top: 15px; }
+.utility-drawer {
+  position: absolute;
+  z-index: 10;
+  right: 0;
+  width: 52px;
+  min-height: 52px;
+  max-height: 52px;
+  padding: 0;
+  overflow: hidden;
+  background: rgba(5, 22, 27, .985);
+  transition: width .2s ease, max-height .2s ease, padding .2s ease;
+}
+
+.utility-drawer:hover,
+.utility-drawer:focus-within {
+  z-index: 20;
+  width: 100%;
+  padding: 14px 60px 13px 14px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .48);
+}
+.elixir-section { top: 110px; }
+.boots-section { top: 170px; }
+.elixir-section:hover,
+.elixir-section:focus-within { max-height: 106px; }
+.boots-section:hover,
+.boots-section:focus-within { max-height: 260px; }
+
+.utility-drawer .quick-grid {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(10px);
+  transition: opacity .14s ease, transform .2s ease, visibility 0s linear .2s;
+}
+
+.utility-drawer:hover .quick-grid,
+.utility-drawer:focus-within .quick-grid {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0);
+  transition-delay: .04s, 0s, 0s;
+}
+
+.utility-tab {
+  position: absolute;
+  z-index: 2;
+  top: 4px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border: 1px solid #75643b;
+  background: #07191e;
+  cursor: default;
+}
+.utility-tab img { width: 38px; height: 38px; }
+.utility-drawer:hover .utility-tab,
+.utility-drawer:focus-within .utility-tab { border-color: var(--gold-bright); }
+
 .boots-section .quick-item:first-child { grid-column: 3; grid-row: 1; }
-.inventory-section { min-height: 0; align-content: end; display: grid; }
+.inventory-section { min-height: 0; grid-row: 3; align-content: end; justify-items: center; display: grid; }
 
 .quick-grid {
   display: grid;
@@ -520,7 +606,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
 
 @media (max-width: 1189px) {
   .shop-window {
-    grid-template-columns: 218px minmax(400px, 1fr) clamp(300px, calc(100vw - 778px), 370px);
+    grid-template-columns: 238px minmax(400px, 1fr) clamp(300px, calc(100vw - 778px), 370px);
   }
 
 }
