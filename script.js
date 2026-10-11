@@ -1,0 +1,606 @@
+const PATCH_VERSION = "16.20.1";
+
+const DATA_PATH = `dragontail/${PATCH_VERSION}/data/en_US/item.json`;
+const SHOP_CATEGORIES_PATH = 'categories.json';
+const ITEM_IMAGE_PATH = `dragontail/${PATCH_VERSION}/img/item/`;
+const STARTING_GOLD = 5000;
+const UTILITY_IDS = ['2138', '2139', '2140'];
+const BOOT_IDS = ['1001', '3006', '3008', '3009', '3020', '3047', '3111', '3158'];
+const JUNGLE_COMPANION_IDS = new Set(['1101', '1102', '1103', '1105', '1106', '1107']);
+const TIER_ORDER = ['Starter', 'Basic', 'Epic', 'Legendary'];
+const BUILD_GRID_SIZE = 6;
+
+const FILTERS = {
+  Damage: { label: 'AD', tags: ['Damage'] },
+  CriticalStrike: { label: 'Crit', tags: ['CriticalStrike'] },
+  AttackSpeed: { label: 'Attack Speed', tags: ['AttackSpeed'] },
+  OnHit: { label: 'On-hit', tags: ['OnHit'] },
+  ArmorPenetration: { label: 'Armor Pen', tags: ['ArmorPenetration'] },
+  SpellDamage: { label: 'AP', tags: ['SpellDamage'] },
+  Mana: { label: 'Mana & Regen', tags: ['Mana', 'ManaRegen'] },
+  MagicPenetration: { label: 'Magic Pen', tags: ['MagicPenetration'] },
+  Health: { label: 'Health & Regen', tags: ['Health', 'HealthRegen'] },
+  Armor: { label: 'Armor', tags: ['Armor'] },
+  SpellBlock: { label: 'MR', tags: ['SpellBlock'] },
+  AbilityHaste: { label: 'Ability Haste', tags: ['AbilityHaste', 'CooldownReduction'] },
+  Movement: { label: 'Movement', tags: ['Boots', 'NonbootsMovement'] },
+  Sustain: { label: 'Lifesteal & Omnivamp', tags: ['LifeSteal', 'SpellVamp'] },
+};
+
+const state = {
+  allItems: new Map(),
+  items: new Map(),
+  shopCategories: new Map(),
+  rootId: null,
+  detailId: null,
+  filters: new Set(),
+  role: 'All',
+  query: '',
+  gold: STARTING_GOLD,
+  inventory: [],
+  trinketId: null,
+  history: [],
+  sellMode: false,
+  buildOverflowOpen: false,
+};
+
+const elements = {
+  shop: document.querySelector('#shop'),
+  shopClosed: document.querySelector('#shopClosed'),
+  search: document.querySelector('#itemSearch'),
+  itemGrid: document.querySelector('#itemGrid'),
+  utilityItems: document.querySelector('#utilityItems'),
+  bootItems: document.querySelector('#bootItems'),
+  inventory: document.querySelector('#inventory'),
+  gold: document.querySelector('#goldValue'),
+  sell: document.querySelector('#sellButton'),
+  undo: document.querySelector('#undoButton'),
+  buildsInto: document.querySelector('#buildsInto'),
+  recipeTree: document.querySelector('#recipeTree'),
+  itemDetails: document.querySelector('#itemDetails'),
+  purchase: document.querySelector('#purchaseButton'),
+};
+
+const numberFormat = new Intl.NumberFormat('en-US');
+
+function itemImage(item) {
+  return `${ITEM_IMAGE_PATH}${item.image.full}`;
+}
+
+function formatPrice(value) {
+  return value === 0 ? 'Free' : numberFormat.format(value);
+}
+
+function isTrinket(item) {
+  return item.tags?.includes('Trinket');
+}
+
+function isSummonersRiftItem([id, item]) {
+  return !JUNGLE_COMPANION_IDS.has(id)
+    && item.maps?.['11'] === true
+    && item.gold?.purchasable === true
+    && item.inStore !== false
+    && !item.requiredChampion
+    && Number(id) >= 1000
+    && Number(id) < 10000;
+}
+
+function searchableText(item) {
+  return `${item.name} ${item.plaintext || ''} ${(item.tags || []).join(' ')}`.toLowerCase();
+}
+
+function normalizedDescription(item) {
+  const source = item.description || item.plaintext || 'No item description available.';
+  return source
+    .replace(/<stats>\s*<\/stats>/gi, '')
+    .replace(/<\/stats>\s*(?:<br\s*\/?\s*>\s*)+/gi, '</stats>')
+    .replace(/(?:<br\s*\/?\s*>\s*){3,}/gi, '<br><br>')
+    .replace(/<maintext>\s*(?:<br\s*\/?\s*>\s*)+/gi, '<mainText>')
+    .replace(/(?:<br\s*\/?\s*>\s*)+<\/maintext>/gi, '</mainText>');
+}
+
+function matchesFilters(item) {
+  const itemTags = new Set(item.tags || []);
+  return [...state.filters].every((filterId) => FILTERS[filterId].tags.some((tag) => itemTags.has(tag)));
+}
+
+function matchesRole(item) {
+  if (state.role === 'All') return true;
+  return state.shopCategories.get(item.id)?.has(state.role.toLowerCase()) ?? false;
+}
+
+function matchesQuery(item) {
+  const terms = state.query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  return terms.every((term) => searchableText(item).includes(term));
+}
+
+function itemTier(item) {
+  const hasComponents = Boolean(item.from?.length);
+  const isStarter = !hasComponents
+    && item.gold.total <= 500
+    && (item.tags?.includes('Lane') || item.tags?.includes('Jungle'));
+  if (isStarter) return 'Starter';
+  if (!hasComponents) return 'Basic';
+  const buildsFurther = item.into?.some((id) => state.items.has(id));
+  return buildsFurther ? 'Epic' : 'Legendary';
+}
+
+function filteredItems() {
+  return [...state.items.values()]
+    .filter((item) => !item.tags?.includes('Consumable') && !item.tags?.includes('Trinket'))
+    .filter(matchesFilters)
+    .filter(matchesRole)
+    .filter(matchesQuery)
+    .sort((a, b) => a.gold.total - b.gold.total || a.name.localeCompare(b.name));
+}
+
+function saveSnapshot() {
+  state.history.push({
+    gold: state.gold,
+    inventory: [...state.inventory],
+    trinketId: state.trinketId,
+  });
+  if (state.history.length > 20) state.history.shift();
+}
+
+function purchaseCost(item) {
+  const consumedIndexes = [];
+  let discount = 0;
+
+  for (const requiredId of item.from || []) {
+    const index = state.inventory.findIndex((inventoryId, inventoryIndex) =>
+      inventoryId === requiredId && !consumedIndexes.includes(inventoryIndex));
+    if (index !== -1) {
+      consumedIndexes.push(index);
+      discount += state.allItems.get(requiredId)?.gold.total || 0;
+    }
+  }
+
+  return {
+    cost: Math.max(item.gold.total - discount, item.gold.base || 0),
+    consumedIndexes,
+  };
+}
+
+function itemTileMarkup(item) {
+  const unaffordable = purchaseCost(item).cost > state.gold;
+  return `
+    <button class="item-tile ${state.rootId === item.id ? 'selected' : ''} ${unaffordable ? 'cannot-afford' : ''}" type="button" data-catalog-id="${item.id}" title="${item.name}">
+      <img src="${itemImage(item)}" alt="" loading="lazy">
+      <span class="price">${formatPrice(item.gold.total)}</span>
+    </button>`;
+}
+
+function renderCatalog() {
+  const items = filteredItems();
+
+  const tiers = new Map(TIER_ORDER.map((tier) => [tier, []]));
+  items.forEach((item) => tiers.get(itemTier(item)).push(item));
+
+  elements.itemGrid.innerHTML = items.length
+    ? TIER_ORDER.filter((tier) => tiers.get(tier).length).map((tier) => `
+        <section class="item-tier-section">
+          <h2 class="tier-heading">${tier}</h2>
+          <div class="tier-grid">${tiers.get(tier).map(itemTileMarkup).join('')}</div>
+        </section>`).join('')
+    : '<div class="no-results"><strong>No items found</strong>Try removing a filter or changing the search.</div>';
+
+  elements.itemGrid.querySelectorAll('[data-catalog-id]').forEach((button) => {
+    button.addEventListener('click', () => selectCatalogItem(button.dataset.catalogId));
+    button.addEventListener('dblclick', () => {
+      selectCatalogItem(button.dataset.catalogId);
+      purchaseSelected();
+    });
+  });
+}
+
+function quickItemMarkup(item) {
+  if (!item) return '';
+  return `
+    <button class="quick-item ${state.rootId === item.id ? 'selected' : ''} ${purchaseCost(item).cost > state.gold ? 'cannot-afford' : ''}" type="button" data-quick-id="${item.id}" title="${item.name}">
+      <img src="${itemImage(item)}" alt="">
+      <span>${formatPrice(item.gold.total)}</span>
+    </button>`;
+}
+
+function renderQuickBuy() {
+  elements.utilityItems.innerHTML = UTILITY_IDS.map((id) => quickItemMarkup(state.allItems.get(id))).join('');
+  elements.bootItems.innerHTML = BOOT_IDS.map((id) => quickItemMarkup(state.allItems.get(id))).join('');
+  document.querySelectorAll('[data-quick-id]').forEach((button) => {
+    button.addEventListener('click', () => selectCatalogItem(button.dataset.quickId));
+    button.addEventListener('dblclick', () => {
+      selectCatalogItem(button.dataset.quickId);
+      purchaseSelected();
+    });
+  });
+}
+
+function updateSelectionHighlights() {
+  document.querySelectorAll('[data-catalog-id], [data-quick-id]').forEach((button) => {
+    const id = button.dataset.catalogId || button.dataset.quickId;
+    button.classList.toggle('selected', id === state.rootId);
+  });
+}
+
+function selectCatalogItem(id) {
+  if (!state.allItems.has(id)) return;
+  state.rootId = id;
+  state.detailId = id;
+  state.buildOverflowOpen = false;
+  updateSelectionHighlights();
+  renderRightPanel();
+}
+
+function selectTreeItem(id) {
+  if (!state.allItems.has(id)) return;
+  state.detailId = id;
+  state.buildOverflowOpen = false;
+  elements.recipeTree.querySelectorAll('[data-tree-id]').forEach((button) => {
+    button.classList.toggle('tree-selected', button.dataset.treeId === id);
+  });
+  const item = state.allItems.get(id);
+  renderBuildsInto(item);
+  renderItemDetails(item);
+  updatePurchaseState(item);
+}
+
+function buildSlotMarkup(item) {
+  if (!item) return '<div class="build-slot" aria-hidden="true"></div>';
+  const unaffordable = purchaseCost(item).cost > state.gold;
+  return `<button class="build-slot filled ${unaffordable ? 'cannot-afford' : ''}" type="button" data-build-id="${item.id}" title="${item.name}"><img src="${itemImage(item)}" alt="${item.name}"></button>`;
+}
+
+function renderBuildsInto(item) {
+  const upgrades = (item.into || []).map((id) => state.items.get(id)).filter(Boolean);
+  const hasOverflow = upgrades.length > BUILD_GRID_SIZE;
+  const visibleCount = hasOverflow ? BUILD_GRID_SIZE - 1 : upgrades.length;
+  const visible = upgrades.slice(0, visibleCount);
+  const emptyCount = hasOverflow ? 0 : BUILD_GRID_SIZE - visible.length;
+
+  elements.buildsInto.innerHTML = [
+    ...visible.map(buildSlotMarkup),
+    ...Array(emptyCount).fill('<div class="build-slot" aria-hidden="true"></div>'),
+    hasOverflow ? `<button class="build-slot overflow" id="buildOverflowButton" type="button">+${upgrades.length - visibleCount}</button>` : '',
+    state.buildOverflowOpen && hasOverflow ? `
+      <div class="build-overflow-list">
+        ${upgrades.slice(visibleCount).map((upgrade) => `
+          <button class="overflow-item ${purchaseCost(upgrade).cost > state.gold ? 'cannot-afford' : ''}" type="button" data-build-id="${upgrade.id}">
+            <img src="${itemImage(upgrade)}" alt="">
+            <span>${upgrade.name}</span>
+            <small>${formatPrice(upgrade.gold.total)}</small>
+          </button>`).join('')}
+      </div>` : '',
+  ].join('');
+
+  elements.buildsInto.querySelectorAll('[data-build-id]').forEach((button) => {
+    button.addEventListener('click', () => selectCatalogItem(button.dataset.buildId));
+  });
+  document.querySelector('#buildOverflowButton')?.addEventListener('click', () => {
+    state.buildOverflowOpen = !state.buildOverflowOpen;
+    renderBuildsInto(item);
+  });
+}
+
+function treeLayoutMetrics(id, ancestry = new Set()) {
+  const item = state.allItems.get(id);
+  if (!item || ancestry.has(id)) return { span: 1, anchor: 0.5 };
+  const nextAncestry = new Set(ancestry).add(id);
+  const components = (item.from || []).filter((componentId) => state.allItems.has(componentId));
+  if (!components.length) return { span: 1, anchor: 0.5 };
+
+  const children = components.map((componentId) => treeLayoutMetrics(componentId, nextAncestry));
+  const span = children.reduce((total, child) => total + child.span, 0);
+  const middleIndex = Math.floor(children.length / 2);
+  const childAnchors = [];
+  let childOffset = 0;
+  children.forEach((child) => {
+    childAnchors.push(childOffset + child.anchor);
+    childOffset += child.span;
+  });
+
+  if (children.length % 2 === 0) {
+    return { span, anchor: (childAnchors[middleIndex - 1] + childAnchors[middleIndex]) / 2 };
+  }
+  return { span, anchor: childAnchors[middleIndex] };
+}
+
+function treeNodeMarkup(id, isRoot = false, ancestry = new Set()) {
+  const item = state.allItems.get(id);
+  if (!item || ancestry.has(id)) return '';
+  const nextAncestry = new Set(ancestry).add(id);
+  const components = (item.from || []).filter((componentId) => state.allItems.has(componentId));
+  const layout = treeLayoutMetrics(id, ancestry);
+  const displayCost = isRoot ? purchaseCost(item).cost : item.gold.total;
+  const unaffordable = purchaseCost(item).cost > state.gold;
+
+  return `
+    <li style="--branch-width:${layout.span * 82}px;--node-offset:${layout.anchor * 82}px;--remaining-width:${(layout.span - layout.anchor) * 82}px">
+      <button class="tree-node ${isRoot ? 'root' : ''} ${state.detailId === id ? 'tree-selected' : ''} ${unaffordable ? 'cannot-afford' : ''}" type="button" data-tree-id="${id}" title="${item.name}">
+        <img src="${itemImage(item)}" alt="${item.name}">
+        <span>${formatPrice(displayCost)}</span>
+      </button>
+      ${components.length ? `<ul class="${components.length === 1 ? 'single-child' : ''}" style="--connector-offset:${layout.anchor * 82}px">${components.map((componentId) => treeNodeMarkup(componentId, false, nextAncestry)).join('')}</ul>` : ''}
+    </li>`;
+}
+
+function renderRecipeTree(item) {
+  elements.recipeTree.innerHTML = `<ul class="component-tree">${treeNodeMarkup(item.id, true)}</ul>`;
+  elements.recipeTree.style.width = '';
+  elements.recipeTree.style.minWidth = '';
+  elements.recipeTree.style.paddingLeft = '';
+  elements.recipeTree.style.paddingRight = '';
+  elements.recipeTree.querySelectorAll('[data-tree-id]').forEach((button) => {
+    button.addEventListener('click', () => selectTreeItem(button.dataset.treeId));
+    button.addEventListener('dblclick', () => {
+      selectTreeItem(button.dataset.treeId);
+      purchaseSelected();
+    });
+  });
+  requestAnimationFrame(() => {
+    const viewport = elements.recipeTree.closest('.build-tree-section');
+    const tree = elements.recipeTree.querySelector('.component-tree');
+    const root = elements.recipeTree.querySelector('.tree-node.root');
+    if (!viewport || !tree || !root) return;
+
+    const treeRect = tree.getBoundingClientRect();
+    const rootRect = root.getBoundingClientRect();
+    const viewportStyle = getComputedStyle(viewport);
+    const horizontalPadding = (parseFloat(viewportStyle.paddingLeft) || 0) + (parseFloat(viewportStyle.paddingRight) || 0);
+    const viewportWidth = viewport.clientWidth - horizontalPadding;
+    const viewportHalf = viewportWidth / 2;
+    const rootCenterInTree = rootRect.left - treeRect.left + rootRect.width / 2;
+    const leftSpace = Math.max(0, viewportHalf - rootCenterInTree);
+    const rightSpace = Math.max(0, viewportHalf - (treeRect.width - rootCenterInTree));
+    const scrollWidth = Math.max(viewportWidth, treeRect.width + leftSpace + rightSpace);
+
+    elements.recipeTree.style.width = `${scrollWidth}px`;
+    elements.recipeTree.style.minWidth = `${scrollWidth}px`;
+    elements.recipeTree.style.paddingLeft = `${leftSpace}px`;
+    elements.recipeTree.style.paddingRight = `${rightSpace}px`;
+
+    const desiredScroll = leftSpace + rootCenterInTree - viewportHalf;
+    viewport.scrollLeft = Math.max(0, Math.min(desiredScroll, viewport.scrollWidth - viewport.clientWidth));
+  });
+}
+
+function renderItemDetails(item) {
+  const pricing = purchaseCost(item);
+  elements.itemDetails.innerHTML = `
+    <div class="detail-heading">
+      <img src="${itemImage(item)}" alt="${item.name}">
+      <div>
+        <h2>${item.name}</h2>
+        <div class="detail-price">
+          <span class="coin"></span>${formatPrice(pricing.cost)}
+          ${pricing.cost !== item.gold.total ? `<small>${numberFormat.format(item.gold.total)} total</small>` : ''}
+        </div>
+      </div>
+    </div>
+    <div class="detail-description">${normalizedDescription(item)}</div>`;
+}
+
+function updatePurchaseState(item) {
+  const pricing = purchaseCost(item);
+  const canAfford = pricing.cost <= state.gold;
+  const hasRoom = isTrinket(item) || state.inventory.length - pricing.consumedIndexes.length < 6;
+  elements.purchase.disabled = !canAfford || !hasRoom;
+  elements.purchase.title = !canAfford
+    ? `Need ${numberFormat.format(pricing.cost - state.gold)} more gold`
+    : (!hasRoom ? 'Inventory is full' : 'Purchase item');
+}
+
+function renderRightPanel() {
+  const rootItem = state.allItems.get(state.rootId);
+  const detailItem = state.allItems.get(state.detailId);
+  if (!rootItem || !detailItem) return;
+  renderRecipeTree(rootItem);
+  renderBuildsInto(detailItem);
+  renderItemDetails(detailItem);
+  updatePurchaseState(detailItem);
+}
+
+function purchaseSelected() {
+  const item = state.allItems.get(state.detailId);
+  if (!item) return;
+  const { cost, consumedIndexes } = purchaseCost(item);
+  if (cost > state.gold) return;
+  if (!isTrinket(item) && state.inventory.length - consumedIndexes.length >= 6) return;
+
+  saveSnapshot();
+  state.gold -= cost;
+  if (isTrinket(item)) {
+    state.trinketId = item.id;
+  } else {
+    state.inventory = state.inventory.filter((_, index) => !consumedIndexes.includes(index));
+    state.inventory.push(item.id);
+  }
+  state.sellMode = false;
+  renderAllDynamic();
+}
+
+function sellInventoryItem(index) {
+  const item = state.allItems.get(state.inventory[index]);
+  if (!item) return;
+  saveSnapshot();
+  state.inventory.splice(index, 1);
+  state.gold += item.gold.sell;
+  state.sellMode = false;
+  renderAllDynamic();
+}
+
+function sellTrinket() {
+  const item = state.allItems.get(state.trinketId);
+  if (!item) return;
+  saveSnapshot();
+  state.trinketId = null;
+  state.gold += item.gold.sell;
+  state.sellMode = false;
+  renderAllDynamic();
+}
+
+function inventorySlotMarkup(item, index) {
+  if (!item) return '<div class="inventory-slot" aria-label="Empty inventory slot"></div>';
+  return `
+    <button class="inventory-slot filled ${state.sellMode ? 'sellable' : ''}" type="button" data-slot-index="${index}" title="${item.name} — right-click to sell">
+      <img src="${itemImage(item)}" alt="${item.name}">
+    </button>`;
+}
+
+function trinketSlotMarkup() {
+  const item = state.allItems.get(state.trinketId);
+  if (!item) return '<div class="inventory-slot trinket-slot" aria-label="Empty trinket slot"></div>';
+  return `
+    <button class="inventory-slot trinket-slot filled ${state.sellMode ? 'sellable' : ''}" type="button" data-trinket-slot title="${item.name} — right-click to sell">
+      <img src="${itemImage(item)}" alt="${item.name}">
+    </button>`;
+}
+
+function renderInventory() {
+  const regularSlots = Array.from({ length: 6 }, (_, index) => inventorySlotMarkup(state.allItems.get(state.inventory[index]), index));
+  elements.inventory.innerHTML = `${regularSlots.join('')}${trinketSlotMarkup()}`;
+
+  elements.inventory.querySelectorAll('[data-slot-index]').forEach((slot) => {
+    const index = Number(slot.dataset.slotIndex);
+    slot.addEventListener('click', () => {
+      if (state.sellMode) sellInventoryItem(index);
+      else selectCatalogItem(state.inventory[index]);
+    });
+    slot.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      sellInventoryItem(index);
+    });
+  });
+
+  elements.inventory.querySelector('[data-trinket-slot]')?.addEventListener('click', () => {
+    if (state.sellMode) sellTrinket();
+    else selectCatalogItem(state.trinketId);
+  });
+  elements.inventory.querySelector('[data-trinket-slot]')?.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+    sellTrinket();
+  });
+
+  elements.gold.textContent = numberFormat.format(state.gold);
+  elements.undo.disabled = state.history.length === 0;
+  elements.sell.disabled = state.inventory.length === 0 && !state.trinketId;
+  elements.sell.classList.toggle('active', state.sellMode);
+}
+
+function renderAllDynamic() {
+  renderInventory();
+  renderQuickBuy();
+  renderCatalog();
+  if (state.rootId) renderRightPanel();
+}
+
+function toggleShop(force) {
+  const shouldOpen = typeof force === 'boolean' ? force : elements.shop.hidden;
+  elements.shop.hidden = !shouldOpen;
+  elements.shopClosed.classList.toggle('visible', !shouldOpen);
+  elements.shopClosed.setAttribute('aria-hidden', String(shouldOpen));
+}
+
+function updateFilterButtons() {
+  document.querySelectorAll('.category-button[data-filter]').forEach((button) => {
+    button.classList.toggle('active', button.dataset.filter === 'Clear'
+      ? state.filters.size === 0
+      : state.filters.has(button.dataset.filter));
+  });
+}
+
+function bindControls() {
+  document.querySelectorAll('.role-filter').forEach((button) => {
+    button.addEventListener('click', () => {
+      state.role = button.dataset.role;
+      document.querySelectorAll('.role-filter').forEach((candidate) => candidate.classList.toggle('active', candidate === button));
+      renderCatalog();
+    });
+  });
+
+  document.querySelectorAll('.category-button[data-filter]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const filterId = button.dataset.filter;
+      if (filterId === 'Clear') state.filters.clear();
+      else if (state.filters.has(filterId)) state.filters.delete(filterId);
+      else state.filters.add(filterId);
+      updateFilterButtons();
+      renderCatalog();
+    });
+  });
+
+  elements.search.addEventListener('input', (event) => {
+    state.query = event.target.value;
+    renderCatalog();
+  });
+
+  elements.purchase.addEventListener('click', purchaseSelected);
+  elements.sell.addEventListener('click', () => {
+    if (!state.inventory.length && !state.trinketId) return;
+    state.sellMode = !state.sellMode;
+    renderInventory();
+  });
+  elements.undo.addEventListener('click', () => {
+    const previous = state.history.pop();
+    if (!previous) return;
+    state.gold = previous.gold;
+    state.inventory = previous.inventory;
+    state.trinketId = previous.trinketId;
+    state.sellMode = false;
+    renderAllDynamic();
+  });
+
+  elements.shopClosed.addEventListener('click', () => toggleShop(true));
+
+  document.addEventListener('keydown', (event) => {
+    const key = event.key.toLowerCase();
+    if (key === 'p' && document.activeElement !== elements.search) toggleShop();
+    if ((event.ctrlKey || event.metaKey) && key === 'l') {
+      event.preventDefault();
+      elements.search.focus();
+      elements.search.select();
+    }
+    if (event.key === 'Escape') {
+      if (state.buildOverflowOpen) {
+        state.buildOverflowOpen = false;
+        renderBuildsInto(state.allItems.get(state.detailId));
+      } else if (state.sellMode) {
+        state.sellMode = false;
+        renderInventory();
+      } else if (document.activeElement === elements.search) {
+        elements.search.value = '';
+        state.query = '';
+        elements.search.blur();
+        renderCatalog();
+      }
+    }
+  });
+}
+
+async function init() {
+  renderInventory();
+  bindControls();
+  try {
+    const [itemResponse, categoryResponse] = await Promise.all([
+      fetch(DATA_PATH),
+      fetch(SHOP_CATEGORIES_PATH),
+    ]);
+    if (!itemResponse.ok) throw new Error(`Item data returned ${itemResponse.status}`);
+    if (!categoryResponse.ok) throw new Error(`Shop categories returned ${categoryResponse.status}`);
+    const [itemPayload, categoryPayload] = await Promise.all([
+      itemResponse.json(),
+      categoryResponse.json(),
+    ]);
+    state.allItems = new Map(Object.entries(itemPayload.data).map(([id, item]) => [id, { ...item, id }]));
+    state.items = new Map([...state.allItems].filter(isSummonersRiftItem));
+    state.shopCategories = new Map(Object.entries(categoryPayload)
+      .map(([id, categories]) => [id, new Set(categories.map((category) => category.toLowerCase()))]));
+    renderQuickBuy();
+    renderCatalog();
+    selectCatalogItem('3036');
+  } catch (error) {
+    console.error(error);
+    elements.itemGrid.innerHTML = '<div class="no-results"><strong>Could not load item data</strong>Run this project from a local web server so Data Dragon can be read.</div>';
+  }
+}
+
+init();

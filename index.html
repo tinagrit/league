@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07171d">
+  <meta name="description" content="An interactive League of Legends item shop powered by local Data Dragon assets.">
+  <title>League Item Shop</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="game-stage">
+    <div class="rift-backdrop" aria-hidden="true"></div>
+
+    <section class="shop-window" id="shop" aria-label="Item shop">
+      <aside class="utility-panel" aria-label="Quick-buy items and inventory">
+        <section class="utility-section">
+          <div class="quick-grid" id="utilityItems"></div>
+        </section>
+
+        <section class="utility-section boots-section">
+          <div class="quick-grid" id="bootItems"></div>
+        </section>
+
+        <section class="utility-section inventory-section">
+          <div class="inventory" id="inventory" aria-label="Player inventory"></div>
+        </section>
+      </aside>
+
+      <section class="catalog-shell">
+        <div class="catalog-toolbar">
+          <label class="search-box" for="itemSearch">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+            <input id="itemSearch" type="search" placeholder="Click here to search" autocomplete="off" spellcheck="false">
+          </label>
+
+          <div class="role-filters" aria-label="Champion class filters">
+            <button class="role-filter active" type="button" data-role="All" title="All classes" aria-label="All classes">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+            </button>
+            <button class="role-filter" type="button" data-role="Fighter" title="Fighter" aria-label="Fighter">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 20 1-6 7-7 4 4-7 7-5 2Zm9-14 3-3 4 4-3 3-4-4Z"/></svg>
+            </button>
+            <button class="role-filter" type="button" data-role="Marksman" title="Marksman" aria-label="Marksman">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 9 9l-7 3 7 3 3 7 3-7 7-3-7-3-3-7Zm0 6 1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2L12 8Z"/></svg>
+            </button>
+            <button class="role-filter" type="button" data-role="Assassin" title="Assassin" aria-label="Assassin">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 18 9-14 1 7 6-1-9 10-1-7-6 5Z"/></svg>
+            </button>
+            <button class="role-filter" type="button" data-role="Mage" title="Mage" aria-label="Mage">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.2 6.1L21 6l-3.7 5.7L22 16l-6.8-.2L12 22l-3.2-6.2L2 16l4.7-4.3L3 6l6.8 2.1L12 2Z"/></svg>
+            </button>
+            <button class="role-filter" type="button" data-role="Tank" title="Tank" aria-label="Tank">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 3v6c0 5.4-3.4 9-8 11-4.6-2-8-5.6-8-11V5l8-3Zm0 4v12c2.8-1.5 4.7-3.8 5-7.3V7l-5-1Z"/></svg>
+            </button>
+            <button class="role-filter" type="button" data-role="Support" title="Support" aria-label="Support">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v7h5v2h-5v9h-2v-9H6v-2h5V3ZM4 5h4v2H4V5Zm12 0h4v2h-4V5Z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="catalog-browser">
+          <nav class="category-rail" aria-label="Item stat filters">
+            <button class="category-button clear-filter active" type="button" data-filter="Clear" aria-label="Clear filters" title="Clear filters">≡×</button>
+            <button class="category-button" type="button" data-filter="Damage" aria-label="Attack damage" title="Attack damage">⌁</button>
+            <button class="category-button" type="button" data-filter="CriticalStrike" aria-label="Critical strike" title="Critical strike">★</button>
+            <button class="category-button" type="button" data-filter="AttackSpeed" aria-label="Attack speed" title="Attack speed">»</button>
+            <button class="category-button" type="button" data-filter="OnHit" aria-label="On-hit effects" title="On-hit effects">◉</button>
+            <button class="category-button" type="button" data-filter="ArmorPenetration" aria-label="Armor penetration" title="Armor penetration">⚔</button>
+            <span class="filter-divider"></span>
+            <button class="category-button" type="button" data-filter="SpellDamage" aria-label="Ability power" title="Ability power">✦</button>
+            <button class="category-button" type="button" data-filter="Mana" aria-label="Mana and regeneration" title="Mana and regeneration">◒</button>
+            <button class="category-button" type="button" data-filter="MagicPenetration" aria-label="Magic penetration" title="Magic penetration">◐</button>
+            <span class="filter-divider"></span>
+            <button class="category-button" type="button" data-filter="Health" aria-label="Health and regeneration" title="Health and regeneration">♥</button>
+            <button class="category-button" type="button" data-filter="Armor" aria-label="Armor" title="Armor">⬟</button>
+            <button class="category-button" type="button" data-filter="SpellBlock" aria-label="Magic resistance" title="Magic resistance">◈</button>
+            <span class="filter-divider"></span>
+            <button class="category-button" type="button" data-filter="AbilityHaste" aria-label="Ability haste" title="Ability haste">⌛</button>
+            <button class="category-button" type="button" data-filter="Movement" aria-label="Movement speed" title="Movement speed">➤</button>
+            <button class="category-button" type="button" data-filter="Sustain" aria-label="Lifesteal and omnivamp" title="Lifesteal and omnivamp">◆</button>
+          </nav>
+
+          <div class="item-scroll" id="itemScroll">
+            <div class="item-grid" id="itemGrid" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <footer class="transaction-bar">
+          <button class="transaction-button" id="sellButton" type="button">SELL</button>
+          <button class="transaction-button" id="undoButton" type="button" disabled>UNDO</button>
+          <div class="gold-total"><span class="coin large" aria-hidden="true"></span><strong id="goldValue">5,000</strong></div>
+        </footer>
+      </section>
+
+      <aside class="detail-panel" id="detailPanel" aria-label="Selected item build and details">
+        <section class="builds-into-section">
+          <h2>Builds Into</h2>
+          <div class="builds-into-grid" id="buildsInto"></div>
+        </section>
+
+        <section class="build-tree-section" aria-label="Item component tree">
+          <div class="recipe-tree" id="recipeTree"></div>
+        </section>
+
+        <footer class="purchase-area">
+          <button class="purchase-button" id="purchaseButton" type="button" disabled>
+            <span>PURCHASE</span>
+          </button>
+        </footer>
+
+        <section class="item-details" id="itemDetails">
+          <div class="empty-detail">
+            <div class="empty-gem">◆</div>
+            <p>Select an item to view its build path.</p>
+          </div>
+        </section>
+      </aside>
+    </section>
+
+    <section class="shop-closed" id="shopClosed" aria-hidden="true">
+      <button class="closed-hint" type="button"><kbd>P</kbd><span>Open Shop</span></button>
+    </section>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
