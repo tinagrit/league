@@ -19,7 +19,7 @@ body {
   overflow: hidden;
   color: var(--text);
   background: #071013;
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-family: "Beaufort for LOL", serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -34,24 +34,6 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   place-items: center;
   isolation: isolate;
   overflow: hidden;
-}
-
-.rift-backdrop {
-  position: absolute;
-  z-index: -2;
-  inset: -35px;
-  background:
-    linear-gradient(rgba(1, 10, 13, .52), rgba(2, 10, 13, .76)),
-    url('dragontail/16.20.1/img/map/map11.png') center / cover;
-  filter: blur(4px) saturate(.72);
-  transform: scale(1.08);
-}
-
-.rift-backdrop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 42%, transparent, rgba(0, 5, 7, .55));
 }
 
 .shop-window {
@@ -97,6 +79,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
     padding-right: 50px;
     color: #9dafae;
     line-height: 1.55;
+    font-family: "Spiegel", sans-serif;
 }
 
 .utility-section.instruction-section p.title {
@@ -108,12 +91,13 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
 .utility-section { padding: 14px 14px 13px; }
 .utility-section h2,
 .builds-into-section h2 {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   color: #b8beb5;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 1.15px;
   text-transform: uppercase;
+  font-family: "Spiegel", sans-serif;
 }
 
 .utility-drawer {
@@ -205,7 +189,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
 
 .quick-item:hover img,
 .quick-item.selected img { border-color: var(--gold-bright); filter: brightness(1.1); }
-.quick-item span { max-width: 56px; overflow: hidden; color: #d4c786; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.quick-item span { max-width: 56px; overflow: hidden; color: #d4c786; font-size: 16px; font-weight: bold; text-overflow: ellipsis; white-space: nowrap; }
 .quick-item.cannot-afford img { filter: grayscale(.75) brightness(.6); }
 
 .inventory {
@@ -273,19 +257,16 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
 .transaction-button.active { box-shadow: inset 0 0 12px rgba(216, 94, 68, .2); }
 .transaction-button:disabled { opacity: .34; cursor: not-allowed; }
 .gold-total { min-width: 0; display: flex; align-items: center; justify-content: flex-start; gap: 6px; padding-left: 8px; color: #e0cf80; }
-.gold-total strong { font: 15px "Palatino Linotype", Georgia, serif; }
+.gold-total strong { font: 15px "Beaufort for LOL", serif; font-weight: bold;}
 
 .coin {
-  width: 11px;
-  height: 11px;
+  width: 14px;
+  height: 14px;
   display: inline-block;
   flex: 0 0 auto;
-  border: 2px solid #d0a23b;
-  border-radius: 50%;
-  background: #6c4d18;
-  box-shadow: inset 0 0 0 2px #efce68;
+  background: url("staticons/gold_white.webp") center / contain no-repeat;
 }
-.coin.large { width: 15px; height: 15px; }
+.coin.large { width: 17px; height: 17px; }
 
 /* Center catalog */
 
@@ -297,7 +278,12 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   background: linear-gradient(135deg, rgba(8, 30, 36, .98), rgba(5, 20, 25, .99));
 }
 
-.catalog-toolbar { padding: 10px 12px 8px; border-bottom: 1px solid #5f5633; }
+.catalog-toolbar {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px 5px;
+  border-bottom: 1px solid #5f5633;
+}
 
 .search-box {
   height: 34px;
@@ -311,12 +297,21 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
 
 .search-box:focus-within { border-color: #a98b44; }
 .search-box svg { width: 15px; fill: none; stroke: #86999a; stroke-width: 2; }
-.search-box input { min-width: 0; flex: 1; border: 0; outline: 0; color: #dfe6e3; background: transparent; font-size: 14px; }
+.search-box input { 
+    min-width: 0; 
+    flex: 1; 
+    border: 0; 
+    outline: 0; 
+    color: #dfe6e3; 
+    background: transparent; 
+    font-size: 14px;
+    font-family: "Spiegel", sans-serif;
+ }
 .search-box input::placeholder { color: #5d7377; }
-.role-filters { height: 37px; display: flex; align-items: end; gap: 8px; }
+.role-filters { min-height: 37px; flex: 1; display: flex; align-items: end; gap: 8px; }
 .role-filter {
-  width: 32px;
-  height: 30px;
+  width: 38px;
+  height: 33px;
   display: grid;
   place-items: center;
   padding: 7px;
@@ -326,9 +321,14 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   background: transparent;
   cursor: pointer;
 }
-.role-filter svg { width: 19px; max-height: 19px; fill: currentColor; }
+.role-filter svg { width: 20px; height: 20px; object-fit: contain; }
+.role-filter img { width: 23px; height: 23px; object-fit: contain; }
+.role-filter svg { fill: currentColor; }
+.role-filter img { opacity: .62; filter: saturate(.68) brightness(.82); }
 .role-filter:hover { color: #d2c88f; }
 .role-filter.active { border-bottom-color: #d6b85f; color: var(--gold-bright); }
+.role-filter:hover img,
+.role-filter.active img { opacity: 1; filter: saturate(1) brightness(1.08); }
 
 .catalog-browser {
   min-height: 0;
@@ -353,11 +353,14 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   border: 1px solid transparent;
   color: #727f75;
   background: transparent;
-  font: 17px "Palatino Linotype", Georgia, serif;
+  font: 17px "Beaufort for LOL", serif;
   cursor: pointer;
 }
 .category-button:hover { color: #d7cb8f; background: rgba(45, 75, 76, .28); }
 .category-button.active { border-color: #6c603c; color: var(--gold-bright); background: rgba(113, 91, 40, .14); }
+.category-button img { width: 17px; height: 17px; object-fit: contain; opacity: .62; filter: saturate(.72) brightness(.78); }
+.category-button:hover img,
+.category-button.active img { opacity: 1; filter: saturate(1) brightness(1.08); }
 .filter-divider { display: block; height: 1px; margin: 7px 3px 8px; background: #766636; }
 
 .item-scroll {
@@ -395,11 +398,11 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
 .item-tile img { width: 44px; height: 44px; border: 1px solid #5d5e43; background: #0a1719; }
 .item-tile:hover img { border-color: #d2b45d; filter: brightness(1.1); }
 .item-tile.selected img { border-color: #5defff; box-shadow: 0 0 8px rgba(32, 213, 230, .55); }
-.item-tile .price { color: #ddd49a; font-size: 15px; }
+.item-tile .price { color: #ddd49a; font-size: 16px; font-weight: bold;}
 .item-tile.cannot-afford img { filter: grayscale(.7) brightness(.65); }
 .item-tile.cannot-afford:hover img { filter: grayscale(.25) brightness(.85); }
 .no-results { grid-column: 1 / -1; padding: 90px 20px; color: #6f8486; text-align: center; font-size: 12px; }
-.no-results strong { display: block; margin-bottom: 8px; color: #bfc8c5; font: 19px "Palatino Linotype", Georgia, serif; }
+.no-results strong { display: block; margin-bottom: 8px; color: #bfc8c5; font: 19px "Beaufort for LOL", serif; }
 
 /* Right build panel */
 
@@ -441,7 +444,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
 .overflow-item.cannot-afford img { filter: grayscale(.78) brightness(.55); }
 .build-slot.cannot-afford:hover img,
 .overflow-item.cannot-afford:hover img { filter: grayscale(.35) brightness(.76); }
-.build-slot.overflow { color: #e6dfc0; background: #1c292b; font: 15px "Palatino Linotype", Georgia, serif; cursor: pointer; }
+.build-slot.overflow { color: #e6dfc0; background: #1c292b; font: 15px "Beaufort for LOL", serif; cursor: pointer; }
 .build-overflow-list {
   position: absolute;
   z-index: 5;
@@ -467,6 +470,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   background: transparent;
   text-align: left;
   cursor: pointer;
+  font-weight: bold;
 }
 .overflow-item:hover { background: #0d2a31; }
 .overflow-item img { width: 38px; height: 38px; border: 1px solid #695f3d; }
@@ -562,23 +566,47 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
 .tree-node.tree-selected img { border-color: #f1d26a; box-shadow: 0 0 9px rgba(224, 183, 77, .52); }
 .tree-node.cannot-afford img { filter: grayscale(.78) brightness(.55); }
 .tree-node.cannot-afford:hover img { filter: grayscale(.35) brightness(.76); }
-.tree-node span { color: #a99d6d; font-size: 15px; }
+.tree-node span { color: #a99d6d; font-size: 16px; font-weight: bold;}
 .tree-node:hover img { border-color: #f0d27a; }
 
 .item-details { min-height: 0; padding: 18px 17px 22px; overflow-y: auto; scrollbar-width: none; }
 .item-details::-webkit-scrollbar { display: none; }
 .detail-heading { display: grid; grid-template-columns: 49px minmax(0, 1fr); align-items: center; gap: 11px; }
 .detail-heading img { width: 49px; height: 49px; border: 1px solid #8b7440; }
-.detail-heading h2 { margin: 0 0 4px; color: #f1efe5; font: 18px "Palatino Linotype", Georgia, serif; }
-.detail-price { display: flex; align-items: center; gap: 5px; color: #d6c376; font-size: 15px; }
+.detail-heading h2 { margin: 0 0 4px; color: #f1efe5; font: 18px "Beaufort for LOL", serif; font-weight: bold; }
+.detail-price { display: flex; align-items: center; gap: 5px; color: #d6c376; font-size: 15px; font-weight: bold;}
 .detail-price small { color: #6d8182; font-size: 8px; }
 .detail-description { margin-top: 14px; color: #9dafae; font-size: 14px; line-height: 1.55; }
-.detail-description maintext, .detail-description stats { display: block; }
+.detail-description maintext, .detail-description stats { 
+    display: block; 
+    font-family: "Spiegel", sans-serif;
+}
 .detail-description stats { margin-bottom: 20px; color: #c3cfcb; }
 .detail-description attention { color: #f2edd5; }
+.detail-description .item-stat { display: flex; align-items: center; gap: 7px; }
+.detail-description .item-stat-icon { width: 16px; height: 16px; flex: 0 0 16px; object-fit: contain; }
 .detail-description passive, .detail-description active { color: #d0b45f; font-weight: 600; }
 .detail-description status, .detail-description speed { color: #7ec9d3; }
-.detail-description healing { color: #74c789; }
+.detail-description scalead,
+.detail-description physicaldamage,
+.detail-description armorpen,
+.detail-description scalelethality { color: #e49345; }
+.detail-description scaleap,
+.detail-description magicdamage { color: #b98cff; }
+.detail-description scalehealth,
+.detail-description health,
+.detail-description healing,
+.detail-description shield { color: #65c486; }
+.detail-description scalemana { color: #659fe7; }
+.detail-description scalearmor { color: #d3b65e; }
+.detail-description scalemr { color: #69c5d2; }
+.detail-description scalecrit { color: #eda959; }
+.detail-description attackspeed { color: #efc952; }
+.detail-description lifesteal,
+.detail-description omnivamp { color: #db7188; }
+.detail-description ms { color: #d8ca79; }
+.detail-description truedamage { color: #f2eee1; }
+.detail-description gold { color: #e0c766; }
 .detail-description raritygeneric { color: #ad83d4; }
 .detail-description rules { color: #667c7e; font-size: 9px; }
 .empty-detail { height: 100%; display: grid; place-content: center; color: #5d7477; text-align: center; }
@@ -591,8 +619,9 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   border: 1px solid #a18139;
   color: #78e6e4;
   background: linear-gradient(110deg, #12323a, #0c252c 72%, #12616a);
-  font-family: "Palatino Linotype", Georgia, serif;
-  font-size: 13px;
+  font-family: "Beaufort for LOL", serif;
+  font-size: 15px;
+  font-weight: bold;
   letter-spacing: .7px;
   cursor: pointer;
 }

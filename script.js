@@ -61,7 +61,7 @@ const elements = {
   purchase: document.querySelector('#purchaseButton'),
 };
 
-const numberFormat = new Intl.NumberFormat('en-US');
+const numberFormat = new Intl.NumberFormat('en-US', { useGrouping: false });
 
 function itemImage(item) {
   return `${ITEM_IMAGE_PATH}${item.image.full}`;
@@ -89,14 +89,47 @@ function searchableText(item) {
   return `${item.name} ${item.plaintext || ''} ${(item.tags || []).join(' ')}`.toLowerCase();
 }
 
+function statIcon(line) {
+  const text = line.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').toLowerCase();
+  if (/attack damage/.test(text)) return 'attackdamage.webp';
+  if (/adaptive force/.test(text)) return 'adaptiveforce.webp';
+  if (/ability power/.test(text)) return 'abilitypower.webp';
+  if (/attack speed/.test(text)) return 'attackspeed.webp';
+  if (/critical strike/.test(text)) return 'criticalstrike.webp';
+  if (/armor penetration|lethality/.test(text)) return 'armorpenetration.webp';
+  if (/magic penetration/.test(text)) return 'magicpenetration.webp';
+  if (/ability haste|cooldown reduction/.test(text)) return 'abilityhaste.webp';
+  if (/magic resist/.test(text)) return 'magicresistance.webp';
+  if (/armor/.test(text)) return 'armor.webp';
+  if (/mana regen/.test(text)) return 'manaregen.webp';
+  if (/mana/.test(text)) return 'mana.webp';
+  if (/health regen/.test(text)) return 'healthregen.webp';
+  if (/health/.test(text)) return 'health.webp';
+  if (/life steal/.test(text)) return 'lifesteal.webp';
+  if (/omnivamp/.test(text)) return 'omnivamp.webp';
+  if (/move speed/.test(text)) return 'movespeed.webp';
+  if (/heal and shield/.test(text)) return 'healandshield.webp';
+  if (/tenacity/.test(text)) return 'tenacity.webp';
+  if (/gold/.test(text)) return 'gold_white.webp';
+  return 'adaptiveforce.webp';
+}
+
+function addStatIcons(description) {
+  return description.replace(/<stats>([\s\S]*?)<\/stats>/gi, (_match, contents) => {
+    const lines = contents.split(/<br\s*\/?\s*>/i).filter((line) => line.trim());
+    return `<stats>${lines.map((line) => `<span class="item-stat"><img class="item-stat-icon" src="staticons/${statIcon(line)}" alt="">${line}</span>`).join('')}</stats>`;
+  });
+}
+
 function normalizedDescription(item) {
   const source = item.description || item.plaintext || 'No item description available.';
-  return source
+  const normalized = source
     .replace(/<stats>\s*<\/stats>/gi, '')
     .replace(/<\/stats>\s*(?:<br\s*\/?\s*>\s*)+/gi, '</stats>')
     .replace(/(?:<br\s*\/?\s*>\s*){3,}/gi, '<br><br>')
     .replace(/<maintext>\s*(?:<br\s*\/?\s*>\s*)+/gi, '<mainText>')
     .replace(/(?:<br\s*\/?\s*>\s*)+<\/maintext>/gi, '</mainText>');
+  return addStatIcons(normalized);
 }
 
 function matchesFilters(item) {

@@ -6,11 +6,12 @@
   <meta name="theme-color" content="#07171d">
   <meta name="description" content="An interactive League of Legends item shop powered by local Data Dragon assets.">
   <title>League Item Puzzle</title>
+  <link rel="stylesheet" href="beaufort/stylesheet.css">
+  <link rel="stylesheet" href="spiegel/stylesheet.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <main class="game-stage">
-    <div class="rift-backdrop" aria-hidden="true"></div>
 
     <section class="shop-window" id="shop" aria-label="Item shop">
       <aside class="utility-panel" aria-label="Quick-buy items and inventory">
@@ -53,22 +54,22 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
             </button>
             <button class="role-filter" type="button" data-role="Fighter" title="Fighter" aria-label="Fighter">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 20 1-6 7-7 4 4-7 7-5 2Zm9-14 3-3 4 4-3 3-4-4Z"/></svg>
+              <img src="staticons/role-fighter.png" alt="">
             </button>
             <button class="role-filter" type="button" data-role="Marksman" title="Marksman" aria-label="Marksman">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 9 9l-7 3 7 3 3 7 3-7 7-3-7-3-3-7Zm0 6 1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2L12 8Z"/></svg>
+              <img src="staticons/role-marksman.png" alt="">
             </button>
             <button class="role-filter" type="button" data-role="Assassin" title="Assassin" aria-label="Assassin">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 18 9-14 1 7 6-1-9 10-1-7-6 5Z"/></svg>
+              <img src="staticons/role-assassin.png" alt="">
             </button>
             <button class="role-filter" type="button" data-role="Mage" title="Mage" aria-label="Mage">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.2 6.1L21 6l-3.7 5.7L22 16l-6.8-.2L12 22l-3.2-6.2L2 16l4.7-4.3L3 6l6.8 2.1L12 2Z"/></svg>
+              <img src="staticons/role-mage.png" alt="">
             </button>
             <button class="role-filter" type="button" data-role="Tank" title="Tank" aria-label="Tank">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 3v6c0 5.4-3.4 9-8 11-4.6-2-8-5.6-8-11V5l8-3Zm0 4v12c2.8-1.5 4.7-3.8 5-7.3V7l-5-1Z"/></svg>
+              <img src="staticons/role-tank.png" alt="">
             </button>
             <button class="role-filter" type="button" data-role="Support" title="Support" aria-label="Support">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v7h5v2h-5v9h-2v-9H6v-2h5V3ZM4 5h4v2H4V5Zm12 0h4v2h-4V5Z"/></svg>
+              <img src="staticons/role-support.png" alt="">
             </button>
           </div>
         </div>
@@ -76,23 +77,23 @@
         <div class="catalog-browser">
           <nav class="category-rail" aria-label="Item stat filters">
             <button class="category-button clear-filter active" type="button" data-filter="Clear" aria-label="Clear filters" title="Clear filters">≡×</button>
-            <button class="category-button" type="button" data-filter="Damage" aria-label="Attack damage" title="Attack damage">⌁</button>
-            <button class="category-button" type="button" data-filter="CriticalStrike" aria-label="Critical strike" title="Critical strike">★</button>
-            <button class="category-button" type="button" data-filter="AttackSpeed" aria-label="Attack speed" title="Attack speed">»</button>
-            <button class="category-button" type="button" data-filter="OnHit" aria-label="On-hit effects" title="On-hit effects">◉</button>
-            <button class="category-button" type="button" data-filter="ArmorPenetration" aria-label="Armor penetration" title="Armor penetration">⚔</button>
+            <button class="category-button" type="button" data-filter="Damage" aria-label="Attack damage" title="Attack damage"><img src="staticons/attackdamage.webp" alt=""></button>
+            <button class="category-button" type="button" data-filter="CriticalStrike" aria-label="Critical strike" title="Critical strike"><img src="staticons/criticalstrike.webp" alt=""></button>
+            <button class="category-button" type="button" data-filter="AttackSpeed" aria-label="Attack speed" title="Attack speed"><img src="staticons/attackspeed.webp" alt=""></button>
+            <button class="category-button" type="button" data-filter="OnHit" aria-label="On-hit effects" title="On-hit effects"><img src="staticons/adaptiveforce.webp" alt=""></button>
+            <button class="category-button" type="button" data-filter="ArmorPenetration" aria-label="Armor penetration" title="Armor penetration"><img src="staticons/armorpenetration.webp" alt=""></button>
             <span class="filter-divider"></span>
-            <button class="category-button" type="button" data-filter="SpellDamage" aria-label="Ability power" title="Ability power">✦</button>
-            <button class="category-button" type="button" data-filter="Mana" aria-label="Mana and regeneration" title="Mana and regeneration">◒</button>
-            <button class="category-button" type="button" data-filter="MagicPenetration" aria-label="Magic penetration" title="Magic penetration">◐</button>
+            <button class="category-button" type="button" data-filter="SpellDamage" aria-label="Ability power" title="Ability power"><img src="staticons/abilitypower.webp" alt=""></button>
+            <button class="category-button" type="button" data-filter="Mana" aria-label="Mana and regeneration" title="Mana and regeneration"><img src="staticons/manaregen.webp" alt=""></button>
+            <button class="category-button" type="button" data-filter="MagicPenetration" aria-label="Magic penetration" title="Magic penetration"><img src="staticons/magicpenetration.webp" alt=""></button>
             <span class="filter-divider"></span>
-            <button class="category-button" type="button" data-filter="Health" aria-label="Health and regeneration" title="Health and regeneration">♥</button>
-            <button class="category-button" type="button" data-filter="Armor" aria-label="Armor" title="Armor">⬟</button>
-            <button class="category-button" type="button" data-filter="SpellBlock" aria-label="Magic resistance" title="Magic resistance">◈</button>
+            <button class="category-button" type="button" data-filter="Health" aria-label="Health and regeneration" title="Health and regeneration"><img src="staticons/healthregen.webp" alt=""></button>
+            <button class="category-button" type="button" data-filter="Armor" aria-label="Armor" title="Armor"><img src="staticons/armor.webp" alt=""></button>
+            <button class="category-button" type="button" data-filter="SpellBlock" aria-label="Magic resistance" title="Magic resistance"><img src="staticons/magicresistance.webp" alt=""></button>
             <span class="filter-divider"></span>
-            <button class="category-button" type="button" data-filter="AbilityHaste" aria-label="Ability haste" title="Ability haste">⌛</button>
-            <button class="category-button" type="button" data-filter="Movement" aria-label="Movement speed" title="Movement speed">➤</button>
-            <button class="category-button" type="button" data-filter="Sustain" aria-label="Lifesteal and omnivamp" title="Lifesteal and omnivamp">◆</button>
+            <button class="category-button" type="button" data-filter="AbilityHaste" aria-label="Ability haste" title="Ability haste"><img src="staticons/abilityhaste.webp" alt=""></button>
+            <button class="category-button" type="button" data-filter="Movement" aria-label="Movement speed" title="Movement speed"><img src="staticons/movespeed.webp" alt=""></button>
+            <button class="category-button" type="button" data-filter="Sustain" aria-label="Lifesteal and omnivamp" title="Lifesteal and omnivamp"><img src="staticons/omnivamp.webp" alt=""></button>
           </nav>
 
           <div class="item-scroll" id="itemScroll">
@@ -103,7 +104,7 @@
         <footer class="transaction-bar">
           <button class="transaction-button" id="sellButton" type="button">SELL</button>
           <button class="transaction-button" id="undoButton" type="button" disabled>UNDO</button>
-          <div class="gold-total"><span class="coin large" aria-hidden="true"></span><strong id="goldValue">5,000</strong></div>
+          <div class="gold-total"><span class="coin large" aria-hidden="true"></span><strong id="goldValue">5000</strong></div>
         </footer>
       </section>
 
