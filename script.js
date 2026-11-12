@@ -3,7 +3,7 @@ const PATCH_VERSION = "16.20.1";
 const DATA_PATH = `dragontail/${PATCH_VERSION}/data/en_US/item.json`;
 const SHOP_CATEGORIES_PATH = 'categories.json';
 const ITEM_IMAGE_PATH = `dragontail/${PATCH_VERSION}/img/item/`;
-const STARTING_GOLD = 5000;
+const STARTING_GOLD = 20000;
 const UTILITY_IDS = ['2138', '2139', '2140'];
 const BOOT_IDS = ['1001', '3006', '3008', '3009', '3020', '3047', '3111', '3158'];
 const JUNGLE_COMPANION_IDS = new Set(['1101', '1102', '1103', '1105', '1106', '1107']);
@@ -38,7 +38,6 @@ const state = {
   query: '',
   gold: STARTING_GOLD,
   inventory: [],
-  trinketId: null,
   history: [],
   sellMode: false,
   buildOverflowOpen: false,
@@ -69,10 +68,6 @@ function itemImage(item) {
 
 function formatPrice(value) {
   return value === 0 ? 'Free' : numberFormat.format(value);
-}
-
-function isTrinket(item) {
-  return item.tags?.includes('Trinket');
 }
 
 function isSummonersRiftItem([id, item]) {
@@ -171,7 +166,6 @@ function saveSnapshot() {
   state.history.push({
     gold: state.gold,
     inventory: [...state.inventory],
-    trinketId: state.trinketId,
   });
   if (state.history.length > 20) state.history.shift();
 }
@@ -224,6 +218,11 @@ function renderCatalog() {
       selectCatalogItem(button.dataset.catalogId);
       purchaseSelected();
     });
+    button.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      selectCatalogItem(button.dataset.catalogId);
+      purchaseSelected();
+    });
   });
 }
 
@@ -242,6 +241,11 @@ function renderQuickBuy() {
   document.querySelectorAll('[data-quick-id]').forEach((button) => {
     button.addEventListener('click', () => selectCatalogItem(button.dataset.quickId));
     button.addEventListener('dblclick', () => {
+      selectCatalogItem(button.dataset.quickId);
+      purchaseSelected();
+    });
+    button.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
       selectCatalogItem(button.dataset.quickId);
       purchaseSelected();
     });
@@ -368,6 +372,11 @@ function renderRecipeTree(item) {
       selectTreeItem(button.dataset.treeId);
       purchaseSelected();
     });
+    button.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      selectTreeItem(button.dataset.treeId);
+      purchaseSelected();
+    });
   });
   requestAnimationFrame(() => {
     const viewport = elements.recipeTree.closest('.build-tree-section');
@@ -415,7 +424,7 @@ function renderItemDetails(item) {
 function updatePurchaseState(item) {
   const pricing = purchaseCost(item);
   const canAfford = pricing.cost <= state.gold;
-  const hasRoom = isTrinket(item) || state.inventory.length - pricing.consumedIndexes.length < 6;
+  const hasRoom = state.inventory.length - pricing.consumedIndexes.length < 6;
   elements.purchase.disabled = !canAfford || !hasRoom;
   elements.purchase.title = !canAfford
     ? `Need ${numberFormat.format(pricing.cost - state.gold)} more gold`
@@ -437,16 +446,12 @@ function purchaseSelected() {
   if (!item) return;
   const { cost, consumedIndexes } = purchaseCost(item);
   if (cost > state.gold) return;
-  if (!isTrinket(item) && state.inventory.length - consumedIndexes.length >= 6) return;
+  if (state.inventory.length - consumedIndexes.length >= 6) return;
 
   saveSnapshot();
   state.gold -= cost;
-  if (isTrinket(item)) {
-    state.trinketId = item.id;
-  } else {
-    state.inventory = state.inventory.filter((_, index) => !consumedIndexes.includes(index));
-    state.inventory.push(item.id);
-  }
+  state.inventory = state.inventory.filter((_, index) => !consumedIndexes.includes(index));
+  state.inventory.push(item.id);
   state.sellMode = false;
   renderAllDynamic();
 }
@@ -461,16 +466,6 @@ function sellInventoryItem(index) {
   renderAllDynamic();
 }
 
-function sellTrinket() {
-  const item = state.allItems.get(state.trinketId);
-  if (!item) return;
-  saveSnapshot();
-  state.trinketId = null;
-  state.gold += item.gold.sell;
-  state.sellMode = false;
-  renderAllDynamic();
-}
-
 function inventorySlotMarkup(item, index) {
   if (!item) return '<div class="inventory-slot" aria-label="Empty inventory slot"></div>';
   return `
@@ -479,18 +474,9 @@ function inventorySlotMarkup(item, index) {
     </button>`;
 }
 
-function trinketSlotMarkup() {
-  const item = state.allItems.get(state.trinketId);
-  if (!item) return '<div class="inventory-slot trinket-slot" aria-label="Empty trinket slot"></div>';
-  return `
-    <button class="inventory-slot trinket-slot filled ${state.sellMode ? 'sellable' : ''}" type="button" data-trinket-slot title="${item.name} — right-click to sell">
-      <img src="${itemImage(item)}" alt="${item.name}">
-    </button>`;
-}
-
 function renderInventory() {
   const regularSlots = Array.from({ length: 6 }, (_, index) => inventorySlotMarkup(state.allItems.get(state.inventory[index]), index));
-  elements.inventory.innerHTML = `${regularSlots.join('')}${trinketSlotMarkup()}`;
+  elements.inventory.innerHTML = regularSlots.join('');
 
   elements.inventory.querySelectorAll('[data-slot-index]').forEach((slot) => {
     const index = Number(slot.dataset.slotIndex);
@@ -504,18 +490,9 @@ function renderInventory() {
     });
   });
 
-  elements.inventory.querySelector('[data-trinket-slot]')?.addEventListener('click', () => {
-    if (state.sellMode) sellTrinket();
-    else selectCatalogItem(state.trinketId);
-  });
-  elements.inventory.querySelector('[data-trinket-slot]')?.addEventListener('contextmenu', (event) => {
-    event.preventDefault();
-    sellTrinket();
-  });
-
   elements.gold.textContent = numberFormat.format(state.gold);
   elements.undo.disabled = state.history.length === 0;
-  elements.sell.disabled = state.inventory.length === 0 && !state.trinketId;
+  elements.sell.disabled = state.inventory.length === 0;
   elements.sell.classList.toggle('active', state.sellMode);
 }
 
@@ -568,7 +545,7 @@ function bindControls() {
 
   elements.purchase.addEventListener('click', purchaseSelected);
   elements.sell.addEventListener('click', () => {
-    if (!state.inventory.length && !state.trinketId) return;
+    if (!state.inventory.length) return;
     state.sellMode = !state.sellMode;
     renderInventory();
   });
@@ -577,7 +554,6 @@ function bindControls() {
     if (!previous) return;
     state.gold = previous.gold;
     state.inventory = previous.inventory;
-    state.trinketId = previous.trinketId;
     state.sellMode = false;
     renderAllDynamic();
   });
