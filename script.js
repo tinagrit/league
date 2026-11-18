@@ -2,6 +2,7 @@ const PATCH_VERSION = "16.20.1";
 
 const DATA_PATH = `dragontail/${PATCH_VERSION}/data/en_US/item.json`;
 const SHOP_CATEGORIES_PATH = 'categories.json';
+const PASSIVE_PATH = 'passive.json';
 const ITEM_IMAGE_PATH = `dragontail/${PATCH_VERSION}/img/item/`;
 const STARTING_GOLD = 20000;
 const UTILITY_IDS = ['2138', '2139', '2140'];
@@ -9,6 +10,7 @@ const BOOT_IDS = ['1001', '3006', '3008', '3009', '3020', '3047', '3111', '3158'
 const JUNGLE_COMPANION_IDS = new Set(['1101', '1102', '1103', '1105', '1106', '1107']);
 const TIER_ORDER = ['Starter', 'Basic', 'Epic', 'Legendary'];
 const BUILD_GRID_SIZE = 6;
+const ADAPTIVE_FORCE_TARGET = 'ability-power';
 const GAME_MODES = [
   { id: 'random', label: 'RANDOM BUILD', startLabel: 'START RANDOM' },
   { id: 'create-custom', label: 'CREATE CUSTOM', startLabel: 'CREATE' },
@@ -36,6 +38,7 @@ const state = {
   allItems: new Map(),
   items: new Map(),
   shopCategories: new Map(),
+  passives: [],
   rootId: null,
   detailId: null,
   filters: new Set(),
@@ -519,7 +522,7 @@ function bindPenetrationOverflowHandling() {
 
 function renderCurrentStats() {
   const inventoryItems = state.inventory.map((id) => state.allItems.get(id)).filter(Boolean);
-  const totals = LeagueStats.aggregateItems(inventoryItems);
+  const totals = LeagueStats.aggregateItems(inventoryItems, state.passives, { adaptiveTarget: ADAPTIVE_FORCE_TARGET });
   elements.currentStats.querySelectorAll('[data-stat]').forEach((statElement) => {
     const valueElement = statElement.querySelector('span');
     if (valueElement) valueElement.textContent = LeagueStats.formatStat(statElement.dataset.stat, totals[statElement.dataset.stat]);
@@ -680,20 +683,25 @@ async function init() {
   updateTopTabs();
   bindControls();
   try {
-    const [itemResponse, categoryResponse] = await Promise.all([
+    const [itemResponse, categoryResponse, passiveResponse] = await Promise.all([
       fetch(DATA_PATH),
       fetch(SHOP_CATEGORIES_PATH),
+      fetch(PASSIVE_PATH),
     ]);
     if (!itemResponse.ok) throw new Error(`Item data returned ${itemResponse.status}`);
     if (!categoryResponse.ok) throw new Error(`Shop categories returned ${categoryResponse.status}`);
-    const [itemPayload, categoryPayload] = await Promise.all([
+    if (!passiveResponse.ok) throw new Error(`Passive data returned ${passiveResponse.status}`);
+    const [itemPayload, categoryPayload, passivePayload] = await Promise.all([
       itemResponse.json(),
       categoryResponse.json(),
+      passiveResponse.json(),
     ]);
     state.allItems = new Map(Object.entries(itemPayload.data).map(([id, item]) => [id, { ...item, id }]));
     state.items = new Map([...state.allItems].filter(isSummonersRiftItem));
     state.shopCategories = new Map(Object.entries(categoryPayload)
       .map(([id, categories]) => [id, new Set(categories.map((category) => category.toLowerCase()))]));
+    state.passives = Array.isArray(passivePayload) ? passivePayload : [];
+    renderCurrentStats();
     renderCatalog();
     selectCatalogItem('3036');
   } catch (error) {

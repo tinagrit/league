@@ -145,8 +145,76 @@
     return total;
   }
 
-  function aggregateItems(items) {
+  function parseRuleAmount(rawValue) {
+    const text = String(rawValue ?? '0').trim();
+    return {
+      value: Number(text.replace('%', '')) || 0,
+      isPercent: text.includes('%'),
+    };
+  }
+
+  function numericStatValue(stats, key) {
+    const value = stats[key];
+    if (Number.isFinite(value)) return value;
+    if (!value || typeof value !== 'object') return 0;
+    if (key === 'health-regen' || key === 'mana-regen') return value.percent || value.flat || 0;
+    if (key === 'move-speed') return value.flat || value.percent || 0;
+    return (value.flat || 0) + (value.percent || 0);
+  }
+
+  function addPassiveBonus(bonuses, key, amount) {
+    if (!Number.isFinite(amount) || !key) return;
+    if (!(key in bonuses)) bonuses[key] = 0;
+    if (typeof bonuses[key] === 'object') bonuses[key].flat += amount;
+    else bonuses[key] += amount;
+  }
+
+  function resolvePassiveTarget(stat, adaptiveTarget) {
+    if (stat !== 'adaptive') return { key: stat, conversion: 1 };
+    if (adaptiveTarget === 'attack-damage') return { key: 'attack-damage', conversion: 0.6 };
+    return { key: 'ability-power', conversion: 1 };
+  }
+
+  function applyPassives(baseTotals, items, passiveRules, options = {}) {
+    const ownedItemNames = new Set((items || []).map((item) => item?.name).filter(Boolean));
+    const bonuses = createEmptyStats();
+
+    (passiveRules || []).forEach((rule) => {
+      if (!rule || !ownedItemNames.has(rule.item) || !rule.stat) return;
+      const scale = parseRuleAmount(rule.scale);
+      let contribution = scale.value;
+
+      if (rule.cost && rule['cost-multiplier']) {
+        const cost = parseRuleAmount(rule.cost).value;
+        const sourceValue = numericStatValue(baseTotals, rule['cost-multiplier']);
+        contribution = cost ? scale.value * (sourceValue / cost) : 0;
+      } else if (rule.multiplier) {
+        const sourceValue = numericStatValue(baseTotals, rule.multiplier);
+        contribution = sourceValue * (scale.isPercent ? scale.value / 100 : scale.value);
+      }
+
+      const target = resolvePassiveTarget(rule.stat, options.adaptiveTarget);
+      addPassiveBonus(bonuses, target.key, contribution * target.conversion);
+    });
+
+    return addStats(baseTotals, bonuses);
+  }
+
+  function roundStats(stats) {
+    Object.keys(stats).forEach((key) => {
+      if (typeof stats[key] === 'number') stats[key] = Math.round(stats[key]);
+      else if (stats[key] && typeof stats[key] === 'object') {
+        stats[key].flat = Math.round(stats[key].flat || 0);
+        stats[key].percent = Math.round(stats[key].percent || 0);
+      }
+    });
+    return stats;
+  }
+
+  function aggregateItems(items, passiveRules = [], options = {}) {
     const totals = (items || []).reduce((total, item) => addStats(total, statsForItem(item)), createEmptyStats());
+    applyPassives(totals, items, passiveRules, options);
+    roundStats(totals);
     totals['critical-strike-chance'] = Math.min(totals['critical-strike-chance'], 100);
     return totals;
   }
@@ -176,6 +244,7 @@
   const api = Object.freeze({
     createEmptyStats,
     statsForItem,
+    applyPassives,
     aggregateItems,
     formatStat,
   });

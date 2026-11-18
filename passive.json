@@ -1,0 +1,97 @@
+[
+  {
+    "item": "Rabadon's Deathcap",
+    "stat": "ability-power",
+    "scale": "30%",
+    "multiplier": "ability-power"
+  },
+  {
+    "item": "Sterak's Gage",
+    "stat": "attack-damage",
+    "scale": "0%",
+    "multiplier": "attack-damage",
+    "note": "+AD 50% of base AD"
+  },
+  {
+    "item": "Overlord's Bloodmail",
+    "stat": "attack-damage",
+    "scale": "2.5%",
+    "multiplier": "bonus-health"
+  },
+  {
+    "item": "Riftmaker",
+    "stat": "ability-power",
+    "scale": "2%",
+    "multiplier": "bonus-health"
+  },
+  {
+    "item": "Warmog's Armor",
+    "stat": "bonus-health",
+    "scale": "12%",
+    "multiplier": "bonus-health"
+  },
+  {
+    "item": "Archangel's Staff",
+    "stat": "ability-power",
+    "scale": "1%",
+    "multiplier": "bonus-mana"
+  },
+  {
+    "item": "Seraph's Embrace",
+    "stat": "ability-power",
+    "scale": "2%",
+    "multiplier": "bonus-mana"
+  },
+  {
+    "item": "Manamune",
+    "stat": "attack-damage",
+    "scale": "2%",
+    "multiplier": "bonus-mana",
+    "note": "+AD 2% of MAX mana"
+  },
+  {
+    "item": "Muramana",
+    "stat": "attack-damage",
+    "scale": "2%",
+    "multiplier": "bonus-mana",
+    "note": "+AD 2% of MAX mana"
+  },
+  {
+    "item": "Winter's Approach",
+    "stat": "bonus-health",
+    "scale": "15%",
+    "multiplier": "bonus-mana"
+  },
+  {
+    "item": "Fimbulwinter",
+    "stat": "bonus-health",
+    "scale": "15%",
+    "multiplier": "bonus-mana"
+  },
+  {
+    "item": "Dawncore",
+    "stat": "ability-power",
+    "scale": "15",
+    "cost": "100%",
+    "cost-multiplier": "mana-regen",
+    "note": "15 Ability Power per 100% bonus Mana Regeneration"
+  },
+  {
+    "item": "Endless Hunger",
+    "stat": "ability-haste",
+    "scale": "5",
+    "note": "5 + 13% (melee) / 10% (ranged) of bonus Attack Damage"
+  },
+  {
+    "item": "Endless Hunger",
+    "stat": "ability-haste",
+    "scale": "13%",
+    "multiplier": "attack-damage"
+  },
+  {
+    "item": "Swiftmarch",
+    "stat": "adaptive",
+    "scale": "5%",
+    "multiplier": "move-speed"
+  }
+]
