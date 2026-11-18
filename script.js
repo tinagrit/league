@@ -9,6 +9,11 @@ const BOOT_IDS = ['1001', '3006', '3008', '3009', '3020', '3047', '3111', '3158'
 const JUNGLE_COMPANION_IDS = new Set(['1101', '1102', '1103', '1105', '1106', '1107']);
 const TIER_ORDER = ['Starter', 'Basic', 'Epic', 'Legendary'];
 const BUILD_GRID_SIZE = 6;
+const GAME_MODES = [
+  { id: 'random', label: 'RANDOM BUILD', startLabel: 'START RANDOM' },
+  { id: 'create-custom', label: 'CREATE CUSTOM', startLabel: 'CREATE' },
+  { id: 'import-custom', label: 'IMPORT CUSTOM', startLabel: 'IMPORT' },
+];
 
 const FILTERS = {
   Damage: { label: 'AD', tags: ['Damage'] },
@@ -38,6 +43,7 @@ const state = {
   query: '',
   gold: STARTING_GOLD,
   inventory: [],
+  gameMode: GAME_MODES[0].id,
   history: [],
   sellMode: false,
   buildOverflowOpen: false,
@@ -58,6 +64,10 @@ const elements = {
   recipeTree: document.querySelector('#recipeTree'),
   itemDetails: document.querySelector('#itemDetails'),
   purchase: document.querySelector('#purchaseButton'),
+  start: document.querySelector('#startButton'),
+  gameModeLabel: document.querySelector('#gameModeLabel'),
+  previousGameMode: document.querySelector('#previousGameMode'),
+  nextGameMode: document.querySelector('#nextGameMode'),
 };
 
 const numberFormat = new Intl.NumberFormat('en-US', { useGrouping: false });
@@ -68,6 +78,20 @@ function itemImage(item) {
 
 function formatPrice(value) {
   return value === 0 ? 'Free' : numberFormat.format(value);
+}
+
+function renderGameMode() {
+  const mode = GAME_MODES.find(({ id }) => id === state.gameMode) || GAME_MODES[0];
+  elements.gameModeLabel.textContent = mode.label;
+  elements.start.textContent = mode.startLabel;
+  elements.start.dataset.gameMode = mode.id;
+}
+
+function cycleGameMode(direction) {
+  const currentIndex = GAME_MODES.findIndex(({ id }) => id === state.gameMode);
+  const nextIndex = (currentIndex + direction + GAME_MODES.length) % GAME_MODES.length;
+  state.gameMode = GAME_MODES[nextIndex].id;
+  renderGameMode();
 }
 
 function isSummonersRiftItem([id, item]) {
@@ -519,6 +543,9 @@ function updateFilterButtons() {
 }
 
 function bindControls() {
+  elements.previousGameMode.addEventListener('click', () => cycleGameMode(-1));
+  elements.nextGameMode.addEventListener('click', () => cycleGameMode(1));
+
   document.querySelectorAll('.role-filter').forEach((button) => {
     button.addEventListener('click', () => {
       state.role = button.dataset.role;
@@ -586,6 +613,7 @@ function bindControls() {
 }
 
 async function init() {
+  renderGameMode();
   renderInventory();
   bindControls();
   try {
