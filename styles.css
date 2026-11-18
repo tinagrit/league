@@ -238,6 +238,10 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   font-size: 14px;
 }
 
+.player-stat.penetration-stat.hide-overflow-icon img {
+  display: none;
+}
+
 .utility-section h2,
 .builds-into-section h2 {
   margin: 0 0 8px;

@@ -69,9 +69,14 @@ const elements = {
   nextGameMode: document.querySelector('#nextGameMode'),
   instructionsButton: document.querySelector('#instructionsButton'),
   instructionsPopover: document.querySelector('#instructionsPopover'),
+  targetStats: document.querySelector('.target-stats-section'),
+  currentStats: document.querySelector('.player-stats-section'),
 };
 
 const numberFormat = new Intl.NumberFormat('en-US', { useGrouping: false });
+let penetrationOverflowFrame = 0;
+let penetrationResizeObserver;
+let penetrationMutationObserver;
 
 function itemImage(item) {
   return `${ITEM_IMAGE_PATH}${item.image.full}`;
@@ -483,6 +488,45 @@ function inventorySlotMarkup(item, index) {
     </button>`;
 }
 
+function updatePenetrationStatOverflow() {
+  cancelAnimationFrame(penetrationOverflowFrame);
+  penetrationOverflowFrame = requestAnimationFrame(() => {
+    const penetrationStats = document.querySelectorAll('.penetration-stat');
+    penetrationStats.forEach((statElement) => statElement.classList.remove('hide-overflow-icon'));
+    penetrationStats.forEach((statElement) => {
+      const valueElement = statElement.querySelector('span');
+      const isOverflowing = valueElement && valueElement.scrollWidth > valueElement.clientWidth + 0.5;
+      statElement.classList.toggle('hide-overflow-icon', Boolean(isOverflowing));
+    });
+  });
+}
+
+function bindPenetrationOverflowHandling() {
+  if ('ResizeObserver' in window) {
+    penetrationResizeObserver = new ResizeObserver(updatePenetrationStatOverflow);
+    penetrationResizeObserver.observe(elements.targetStats);
+    penetrationResizeObserver.observe(elements.currentStats);
+  } else {
+    window.addEventListener('resize', updatePenetrationStatOverflow);
+  }
+
+  penetrationMutationObserver = new MutationObserver(updatePenetrationStatOverflow);
+  penetrationMutationObserver.observe(elements.targetStats, { childList: true, characterData: true, subtree: true });
+  penetrationMutationObserver.observe(elements.currentStats, { childList: true, characterData: true, subtree: true });
+  document.fonts?.ready.then(updatePenetrationStatOverflow);
+  updatePenetrationStatOverflow();
+}
+
+function renderCurrentStats() {
+  const inventoryItems = state.inventory.map((id) => state.allItems.get(id)).filter(Boolean);
+  const totals = LeagueStats.aggregateItems(inventoryItems);
+  elements.currentStats.querySelectorAll('[data-stat]').forEach((statElement) => {
+    const valueElement = statElement.querySelector('span');
+    if (valueElement) valueElement.textContent = LeagueStats.formatStat(statElement.dataset.stat, totals[statElement.dataset.stat]);
+  });
+  updatePenetrationStatOverflow();
+}
+
 function renderInventory() {
   const regularSlots = Array.from({ length: 6 }, (_, index) => inventorySlotMarkup(state.allItems.get(state.inventory[index]), index));
   elements.inventory.innerHTML = regularSlots.join('');
@@ -503,6 +547,7 @@ function renderInventory() {
   elements.undo.disabled = state.history.length === 0;
   elements.sell.disabled = state.inventory.length === 0;
   elements.sell.classList.toggle('active', state.sellMode);
+  renderCurrentStats();
 }
 
 function renderAllDynamic() {
@@ -631,6 +676,7 @@ function bindControls() {
 async function init() {
   renderGameMode();
   renderInventory();
+  bindPenetrationOverflowHandling();
   updateTopTabs();
   bindControls();
   try {

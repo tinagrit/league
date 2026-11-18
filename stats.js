@@ -1,0 +1,185 @@
+(function exposeLeagueStats(globalScope) {
+  const scalarStats = [
+    'attack-damage',
+    'ability-power',
+    'armor',
+    'magic-resistance',
+    'attack-speed',
+    'ability-haste',
+    'lifesteal',
+    'critical-strike-chance',
+    'omnivamp',
+    'tenacity',
+    'bonus-health',
+    'bonus-mana',
+  ];
+
+  const mixedStats = [
+    'armor-penetration',
+    'magic-penetration',
+    'move-speed',
+    'health-regen',
+    'mana-regen',
+  ];
+
+  const percentStats = new Set([
+    'attack-speed',
+    'lifesteal',
+    'critical-strike-chance',
+    'omnivamp',
+    'tenacity',
+  ]);
+
+  const rawStatFallbacks = {
+    FlatPhysicalDamageMod: ['attack-damage', 1, 'flat'],
+    FlatMagicDamageMod: ['ability-power', 1, 'flat'],
+    FlatArmorMod: ['armor', 1, 'flat'],
+    FlatSpellBlockMod: ['magic-resistance', 1, 'flat'],
+    PercentAttackSpeedMod: ['attack-speed', 100, 'percent'],
+    FlatCritChanceMod: ['critical-strike-chance', 100, 'percent'],
+    PercentLifeStealMod: ['lifesteal', 100, 'percent'],
+    FlatMovementSpeedMod: ['move-speed', 1, 'flat'],
+    PercentMovementSpeedMod: ['move-speed', 100, 'percent'],
+    FlatHPPoolMod: ['bonus-health', 1, 'flat'],
+    FlatMPPoolMod: ['bonus-mana', 1, 'flat'],
+    FlatHPRegenMod: ['health-regen', 1, 'flat'],
+    FlatMPRegenMod: ['mana-regen', 1, 'flat'],
+  };
+
+  function createEmptyStats() {
+    const stats = {};
+    scalarStats.forEach((key) => { stats[key] = 0; });
+    mixedStats.forEach((key) => { stats[key] = { flat: 0, percent: 0 }; });
+    return stats;
+  }
+
+  function normalizeLabel(label) {
+    return label
+      .replace(/&amp;/gi, '&')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function statKeyForLabel(label) {
+    const normalized = normalizeLabel(label);
+    const labels = {
+      'attack damage': 'attack-damage',
+      'ability power': 'ability-power',
+      armor: 'armor',
+      'magic resist': 'magic-resistance',
+      'attack speed': 'attack-speed',
+      'ability haste': 'ability-haste',
+      'cooldown reduction': 'ability-haste',
+      'life steal': 'lifesteal',
+      'critical strike chance': 'critical-strike-chance',
+      omnivamp: 'omnivamp',
+      tenacity: 'tenacity',
+      health: 'bonus-health',
+      mana: 'bonus-mana',
+      'armor penetration': 'armor-penetration',
+      lethality: 'armor-penetration',
+      'magic penetration': 'magic-penetration',
+      'move speed': 'move-speed',
+      'base health regen': 'health-regen',
+      'health regen per 5 seconds': 'health-regen',
+      'base mana regen': 'mana-regen',
+      'mana regen per 5 seconds': 'mana-regen',
+    };
+    return labels[normalized] || null;
+  }
+
+  function addValue(stats, key, value, isPercent) {
+    if (!Number.isFinite(value) || !key) return;
+    if (mixedStats.includes(key)) {
+      stats[key][isPercent ? 'percent' : 'flat'] += value;
+    } else {
+      stats[key] += value;
+    }
+  }
+
+  function parseDescriptionStats(item, stats) {
+    const statsBlock = (item.description || '').match(/<stats>([\s\S]*?)<\/stats>/i);
+    const parsedKeys = new Set();
+    if (!statsBlock) return parsedKeys;
+
+    statsBlock[1].split(/<br\s*\/?\s*>/i).forEach((line) => {
+      const text = line.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      const match = text.match(/^([+-]?\d+(?:\.\d+)?)\s*(%)?\s+(.+)$/);
+      if (!match) return;
+
+      const key = statKeyForLabel(match[3]);
+      if (!key) return;
+      const isPercent = Boolean(match[2]) || percentStats.has(key);
+      addValue(stats, key, Number(match[1]), isPercent);
+      parsedKeys.add(key);
+    });
+
+    return parsedKeys;
+  }
+
+  function applyRawStatFallbacks(item, stats, parsedKeys) {
+    Object.entries(item.stats || {}).forEach(([rawKey, rawValue]) => {
+      const mapping = rawStatFallbacks[rawKey];
+      if (!mapping) return;
+      const [key, multiplier, unit] = mapping;
+      if (parsedKeys.has(key)) return;
+      addValue(stats, key, Number(rawValue) * multiplier, unit === 'percent');
+    });
+  }
+
+  function statsForItem(item) {
+    const stats = createEmptyStats();
+    if (!item) return stats;
+    const parsedKeys = parseDescriptionStats(item, stats);
+    applyRawStatFallbacks(item, stats, parsedKeys);
+    return stats;
+  }
+
+  function addStats(total, addition) {
+    scalarStats.forEach((key) => { total[key] += addition[key]; });
+    mixedStats.forEach((key) => {
+      total[key].flat += addition[key].flat;
+      total[key].percent += addition[key].percent;
+    });
+    return total;
+  }
+
+  function aggregateItems(items) {
+    const totals = (items || []).reduce((total, item) => addStats(total, statsForItem(item)), createEmptyStats());
+    totals['critical-strike-chance'] = Math.min(totals['critical-strike-chance'], 100);
+    return totals;
+  }
+
+  function formatNumber(value) {
+    const rounded = Math.round((value + Number.EPSILON) * 100) / 100;
+    return Number.isInteger(rounded) ? String(rounded) : String(rounded).replace(/0+$/, '').replace(/\.$/, '');
+  }
+
+  function formatMixedStat(value, alwaysShowBoth = false, defaultToPercent = false) {
+    const flat = formatNumber(value?.flat || 0);
+    const percent = formatNumber(value?.percent || 0);
+    if (alwaysShowBoth || (value?.flat && value?.percent)) return `${flat} | ${percent}%`;
+    if (value?.percent) return `${percent}%`;
+    if (!value?.flat && defaultToPercent) return '0%';
+    return flat;
+  }
+
+  function formatStat(key, value) {
+    if (key === 'armor-penetration' || key === 'magic-penetration') return formatMixedStat(value, true);
+    if (key === 'health-regen' || key === 'mana-regen') return formatMixedStat(value, false, true);
+    if (mixedStats.includes(key)) return formatMixedStat(value);
+    if (percentStats.has(key)) return `${formatNumber(value || 0)}%`;
+    return formatNumber(value || 0);
+  }
+
+  const api = Object.freeze({
+    createEmptyStats,
+    statsForItem,
+    aggregateItems,
+    formatStat,
+  });
+
+  globalScope.LeagueStats = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+}(typeof window !== 'undefined' ? window : globalThis));
