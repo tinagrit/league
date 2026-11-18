@@ -37,10 +37,12 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
 }
 
 .shop-window {
+  --utility-panel-width: 238px;
+  position: relative;
   width: 100vw;
   height: 100vh;
   display: grid;
-  grid-template-columns: 238px minmax(510px, 1fr) 370px;
+  grid-template-columns: var(--utility-panel-width) minmax(510px, 1fr) 370px;
   border: 0;
   background: rgba(5, 22, 27, .985);
   box-shadow: 0 30px 90px rgba(0, 0, 0, .72), 0 0 0 1px #071116, inset 0 0 80px rgba(0,0,0,.2);
@@ -48,6 +50,66 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
 }
 
 .shop-window[hidden] { display: none; }
+.target-stats-section[hidden],
+.shop-lock-overlay[hidden],
+.custom-popup-backdrop[hidden] { display: none; }
+
+.shop-lock-overlay {
+  position: absolute;
+  z-index: 90;
+  inset: 0 0 0 var(--utility-panel-width);
+  cursor: not-allowed;
+  background: rgba(4, 13, 17, .54);
+  backdrop-filter: grayscale(.7) brightness(.72);
+}
+
+.custom-popup-backdrop {
+  position: fixed;
+  z-index: 200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0, 7, 10, .68);
+}
+
+.custom-popup {
+  width: min(430px, 100%);
+  padding: 20px;
+  border: 1px solid #8b743b;
+  background: linear-gradient(145deg, #0b2930, #05171c);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, .72);
+}
+
+.custom-popup h2 {
+  margin: 0 0 8px;
+  color: #e5d28a;
+  font-size: 20px;
+  text-align: center;
+}
+
+.custom-popup > p:not(.custom-popup-error) {
+  margin: 0 0 12px;
+  color: #9dafae;
+  font: 14px/1.45 "Spiegel", sans-serif;
+}
+
+.custom-popup input {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #6d623b;
+  outline: 0;
+  color: #dfe6e3;
+  background: #041419;
+  font: 13px "Spiegel", sans-serif;
+}
+
+.custom-popup input:focus { border-color: var(--gold-bright); }
+.custom-popup-error { margin: 8px 0 0; color: #d97868; font: 13px "Spiegel", sans-serif; }
+.custom-popup-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 16px; }
+.custom-popup-actions .transaction-button,
+.custom-popup-actions .purchase-button { width: 100%; height: 37px; }
 @keyframes shop-in { from { opacity: 0; transform: scale(.987) translateY(6px); } }
 
 /* Left quick-buy pane */
@@ -705,7 +767,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
 
 @media (max-width: 1189px) {
   .shop-window {
-    grid-template-columns: 238px minmax(400px, 1fr) clamp(300px, calc(100vw - 778px), 370px);
+    grid-template-columns: var(--utility-panel-width) minmax(400px, 1fr) clamp(300px, calc(100vw - 778px), 370px);
   }
 
   .role-filters,

@@ -31,19 +31,19 @@
 
     function decode(encoded) {
       if (typeof encoded !== 'string' || encoded.length % 2 !== 0) {
-        throw new Error('Inventory code must contain complete two-character item indexes.');
+        throw new Error('Your URL is valid but it contains an invalid challenge. Please ask the sender to generate the URL again.');
       }
       if (encoded.length / 2 > MAX_INVENTORY_SIZE) {
-        throw new Error(`Inventory code contains more than ${MAX_INVENTORY_SIZE} items.`);
+        throw new Error(`Your URL is valid but it contains an invalid challenge. Inventory code contains more than ${MAX_INVENTORY_SIZE} items.`);
       }
 
       const inventoryIds = [];
       for (let offset = 0; offset < encoded.length; offset += 2) {
         const high = ALPHABET.indexOf(encoded[offset]);
         const low = ALPHABET.indexOf(encoded[offset + 1]);
-        if (high === -1 || low === -1) throw new Error('Inventory code contains an invalid character.');
+        if (high === -1 || low === -1) throw new Error('Your URL is valid but it contains an invalid challenge. Please ask the sender to generate the URL again.');
         const id = ids[(high << 6) | low];
-        if (id === undefined) throw new Error('Inventory code refers to an unavailable shop item.');
+        if (id === undefined) throw new Error('Your URL is valid but it involves items not buyable in the shop. This challenge might have been made in a different patch.');
         inventoryIds.push(id);
       }
       return inventoryIds;
@@ -61,17 +61,34 @@
       codec: createCodec(options.itemIds),
       getInventory: options.getInventory,
       replaceInventory: options.replaceInventory,
+      onImportError: typeof options.onImportError === 'function' ? options.onImportError : null,
     };
 
     if (!globalScope.location) return;
-    const url = new URL(globalScope.location.href);
+    const rawUrl = globalScope.location.href;
+    const url = new URL(rawUrl);
     if (!url.searchParams.has('i')) return;
 
     try {
-      runtime.replaceInventory(runtime.codec.decode(url.searchParams.get('i')));
+      importFromUrl(url.toString());
     } catch (error) {
       console.warn(`Could not import inventory: ${error.message}`);
+      runtime.onImportError?.(rawUrl, error);
     }
+  }
+
+  function importFromUrl(rawUrl) {
+    if (!runtime) throw new Error('The shop must finish loading before a challenge can be imported.');
+    let url;
+    try {
+      url = new URL(String(rawUrl || '').trim());
+    } catch (_error) {
+      throw new Error('Your URL is invalid. Please make sure there is no typo.');
+    }
+    if (!url.searchParams.has('i')) throw new Error('Your URL is valid but it does not contain a custom challenge. Please ask the sender to generate the URL again.');
+    const inventoryIds = runtime.codec.decode(url.searchParams.get('i'));
+    runtime.replaceInventory(inventoryIds);
+    return inventoryIds;
   }
 
   function exportInventory() {
@@ -83,7 +100,7 @@
     return link;
   }
 
-  const api = Object.freeze({ createCodec, initialize, exportInventory });
+  const api = Object.freeze({ createCodec, initialize, importFromUrl, exportInventory });
   globalScope.CustomInventory = api;
   globalScope.exportInventory = exportInventory;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

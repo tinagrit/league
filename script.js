@@ -48,6 +48,7 @@ const state = {
   gold: STARTING_GOLD,
   inventory: [],
   gameMode: GAME_MODES[0].id,
+  gameStarted: false,
   hasImportedTarget: false,
   importedTargetStats: null,
   history: [],
@@ -76,12 +77,23 @@ const elements = {
   instructionsPopover: document.querySelector('#instructionsPopover'),
   targetStats: document.querySelector('.target-stats-section'),
   currentStats: document.querySelector('.player-stats-section'),
+  catalogShell: document.querySelector('.catalog-shell'),
+  detailPanel: document.querySelector('#detailPanel'),
+  shopLockOverlay: document.querySelector('#shopLockOverlay'),
+  customPopup: document.querySelector('#customPopup'),
+  customPopupTitle: document.querySelector('#customPopupTitle'),
+  customPopupMessage: document.querySelector('#customPopupMessage'),
+  customPopupInput: document.querySelector('#customPopupInput'),
+  customPopupError: document.querySelector('#customPopupError'),
+  customPopupCancel: document.querySelector('#customPopupCancel'),
+  customPopupConfirm: document.querySelector('#customPopupConfirm'),
 };
 
 const numberFormat = new Intl.NumberFormat('en-US', { useGrouping: false });
 let penetrationOverflowFrame = 0;
 let penetrationResizeObserver;
 let penetrationMutationObserver;
+let customPopupMode = null;
 
 function itemImage(item) {
   return `${ITEM_IMAGE_PATH}${item.image.full}`;
@@ -94,22 +106,133 @@ function formatPrice(value) {
 function renderGameMode() {
   const mode = GAME_MODES.find(({ id }) => id === state.gameMode) || GAME_MODES[0];
   elements.gameModeLabel.textContent = mode.label;
-  elements.start.textContent = state.hasImportedTarget && mode.id === 'import-custom'
-    ? 'START CUSTOM'
-    : mode.startLabel;
+  if (mode.id === 'create-custom') elements.start.textContent = 'SHARE';
+  else if (mode.id === 'import-custom' && state.hasImportedTarget) elements.start.textContent = 'START CUSTOM';
+  else elements.start.textContent = mode.startLabel;
   elements.start.dataset.gameMode = mode.id;
+  elements.targetStats.hidden = mode.id === 'create-custom';
+  const shopLocked = isShopUiLocked();
+  elements.shopLockOverlay.hidden = !shopLocked;
+  elements.shopLockOverlay.setAttribute('aria-hidden', String(!shopLocked));
+  elements.catalogShell.inert = shopLocked;
+  elements.detailPanel.inert = shopLocked;
+  renderTargetStats();
 }
 
 function cycleGameMode(direction) {
   const currentIndex = GAME_MODES.findIndex(({ id }) => id === state.gameMode);
   const nextIndex = (currentIndex + direction + GAME_MODES.length) % GAME_MODES.length;
   state.gameMode = GAME_MODES[nextIndex].id;
+  state.gameStarted = false;
+  state.inventory = [];
+  state.history = [];
+  state.sellMode = false;
+  state.gold = STARTING_GOLD;
+  if (elements.shop.contains(document.activeElement)) document.activeElement.blur();
   renderGameMode();
+  renderAllDynamic();
+}
+
+function isShopUiLocked() {
+  return state.gameMode === 'import-custom' && (!state.hasImportedTarget || !state.gameStarted);
+}
+
+function canPurchaseItems() {
+  if (state.gameMode === 'create-custom') return true;
+  if (state.gameMode === 'random') return state.gameStarted;
+  if (state.gameMode === 'import-custom') return state.hasImportedTarget && state.gameStarted;
+  return false;
 }
 
 function setInstructionsOpen(shouldOpen) {
   elements.instructionsPopover.hidden = !shouldOpen;
   elements.instructionsButton.setAttribute('aria-expanded', String(shouldOpen));
+}
+
+function closeCustomPopup() {
+  elements.customPopup.hidden = true;
+  elements.customPopupError.hidden = true;
+  customPopupMode = null;
+}
+
+function openSharePopup() {
+  customPopupMode = 'share';
+  elements.customPopupTitle.textContent = 'Share Custom Challenge';
+  elements.customPopupMessage.textContent = 'Copy this URL to share your custom challenge!';
+  elements.customPopupInput.readOnly = true;
+  elements.customPopupError.hidden = true;
+  elements.customPopupCancel.hidden = true;
+  elements.customPopupConfirm.textContent = 'CLOSE';
+  elements.customPopupConfirm.style.gridColumn = '1 / -1';
+  try {
+    elements.customPopupInput.value = exportInventory();
+  } catch (error) {
+    elements.customPopupInput.value = '';
+    elements.customPopupError.textContent = error.message;
+    elements.customPopupError.hidden = false;
+  }
+  elements.customPopup.hidden = false;
+  requestAnimationFrame(() => elements.customPopupInput.select());
+}
+
+function openImportPopup(url = '', errorMessage = '') {
+  customPopupMode = 'import';
+  elements.customPopupTitle.textContent = 'Import Custom Challenge';
+  elements.customPopupMessage.textContent = 'Paste a shared URL to load the custom challenge!';
+  elements.customPopupInput.readOnly = false;
+  elements.customPopupInput.value = url;
+  elements.customPopupError.textContent = errorMessage;
+  elements.customPopupError.hidden = !errorMessage;
+  elements.customPopupCancel.hidden = false;
+  elements.customPopupConfirm.textContent = 'IMPORT';
+  elements.customPopupConfirm.style.gridColumn = '';
+  elements.customPopup.hidden = false;
+  requestAnimationFrame(() => elements.customPopupInput.focus());
+}
+
+function showInitialImportError(url, error) {
+  state.gameMode = 'import-custom';
+  state.gameStarted = false;
+  state.hasImportedTarget = false;
+  state.importedTargetStats = null;
+  state.inventory = [];
+  state.history = [];
+  state.sellMode = false;
+  state.gold = STARTING_GOLD;
+  renderGameMode();
+  renderAllDynamic();
+  openImportPopup(url, error?.message || String(error));
+}
+
+function confirmCustomPopup() {
+  if (customPopupMode === 'share') {
+    closeCustomPopup();
+    return;
+  }
+  if (customPopupMode !== 'import') return;
+
+  try {
+    CustomInventory.importFromUrl(elements.customPopupInput.value);
+    closeCustomPopup();
+  } catch (error) {
+    elements.customPopupError.textContent = error.message;
+    elements.customPopupError.hidden = false;
+  }
+}
+
+function handlePrimaryModeAction() {
+  if (state.gameMode === 'create-custom') {
+    openSharePopup();
+    return;
+  }
+  if (state.gameMode === 'import-custom' && !state.hasImportedTarget) {
+    openImportPopup();
+    return;
+  }
+
+  state.gameStarted = true;
+  renderGameMode();
+  renderAllDynamic();
 }
 
 function isSummonersRiftItem([id, item]) {
@@ -147,9 +270,11 @@ function importCustomTarget(itemIds) {
   state.importedTargetStats = LeagueStats.aggregateItems(importedItems, state.passives, { adaptiveTarget: ADAPTIVE_FORCE_TARGET });
   state.hasImportedTarget = true;
   state.gameMode = 'import-custom';
+  state.gameStarted = false;
   state.inventory = [];
   state.history = [];
   state.sellMode = false;
+  state.gold = STARTING_GOLD;
   renderGameMode();
   renderTargetStats();
   renderAllDynamic();
@@ -479,10 +604,13 @@ function updatePurchaseState(item) {
   const pricing = purchaseCost(item);
   const canAfford = pricing.cost <= state.gold;
   const hasRoom = state.inventory.length - pricing.consumedIndexes.length < 6;
-  elements.purchase.disabled = !canAfford || !hasRoom;
-  elements.purchase.title = !canAfford
+  const buyingEnabled = canPurchaseItems();
+  elements.purchase.disabled = !buyingEnabled || !canAfford || !hasRoom;
+  elements.purchase.title = !buyingEnabled
+    ? 'Start this mode before purchasing items'
+    : (!canAfford
     ? `Need ${numberFormat.format(pricing.cost - state.gold)} more gold`
-    : (!hasRoom ? 'Inventory is full' : 'Purchase item');
+    : (!hasRoom ? 'Inventory is full' : 'Purchase item'));
 }
 
 function renderRightPanel() {
@@ -496,6 +624,7 @@ function renderRightPanel() {
 }
 
 function purchaseSelected() {
+  if (!canPurchaseItems()) return;
   const item = state.allItems.get(state.detailId);
   if (!item) return;
   const { cost, consumedIndexes } = purchaseCost(item);
@@ -573,7 +702,10 @@ function renderStatsSection(section, totals, highlightNonZero = false) {
 }
 
 function renderTargetStats() {
-  if (state.importedTargetStats) renderStatsSection(elements.targetStats, state.importedTargetStats, true);
+  const totals = state.gameMode === 'import-custom' && state.importedTargetStats
+    ? state.importedTargetStats
+    : LeagueStats.createEmptyStats();
+  renderStatsSection(elements.targetStats, totals, true);
 }
 
 function renderCurrentStats() {
@@ -640,6 +772,20 @@ function updateTopTabs() {
 function bindControls() {
   elements.previousGameMode.addEventListener('click', () => cycleGameMode(-1));
   elements.nextGameMode.addEventListener('click', () => cycleGameMode(1));
+  elements.start.addEventListener('click', handlePrimaryModeAction);
+  elements.customPopupCancel.addEventListener('click', closeCustomPopup);
+  elements.customPopupConfirm.addEventListener('click', confirmCustomPopup);
+  elements.customPopupInput.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    confirmCustomPopup();
+  });
+  elements.customPopupInput.addEventListener('input', () => {
+    elements.customPopupError.hidden = true;
+  });
+  elements.customPopup.addEventListener('click', (event) => {
+    if (event.target === elements.customPopup) closeCustomPopup();
+  });
   elements.instructionsButton.addEventListener('click', (event) => {
     event.stopPropagation();
     setInstructionsOpen(elements.instructionsPopover.hidden);
@@ -702,14 +848,18 @@ function bindControls() {
 
   document.addEventListener('keydown', (event) => {
     const key = event.key.toLowerCase();
-    if (key === 'p' && document.activeElement !== elements.search) toggleShop();
-    if ((event.ctrlKey || event.metaKey) && key === 'l') {
+    const popupOpen = !elements.customPopup.hidden;
+    if (key === 'p' && document.activeElement !== elements.search && document.activeElement !== elements.customPopupInput) toggleShop();
+    if ((event.ctrlKey || event.metaKey) && key === 'l' && !popupOpen && !isShopUiLocked()) {
       event.preventDefault();
       elements.search.focus();
       elements.search.select();
     }
     if (event.key === 'Escape') {
-      if (!elements.instructionsPopover.hidden) {
+      if (!elements.customPopup.hidden) {
+        closeCustomPopup();
+        elements.start.focus();
+      } else if (!elements.instructionsPopover.hidden) {
         setInstructionsOpen(false);
         elements.instructionsButton.focus();
       } else if (state.buildOverflowOpen) {
@@ -757,6 +907,7 @@ async function init() {
       itemIds: shareableInventoryItemIds(),
       getInventory: () => [...state.inventory],
       replaceInventory: importCustomTarget,
+      onImportError: showInitialImportError,
     });
     renderCurrentStats();
     renderCatalog();

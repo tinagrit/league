@@ -186,7 +186,22 @@
           </div>
         </section>
       </aside>
+
+      <div class="shop-lock-overlay" id="shopLockOverlay" aria-hidden="true" hidden></div>
     </section>
+
+    <div class="custom-popup-backdrop" id="customPopup" hidden>
+      <section class="custom-popup" role="dialog" aria-modal="true" aria-labelledby="customPopupTitle">
+        <h2 id="customPopupTitle">Custom Build</h2>
+        <p id="customPopupMessage"></p>
+        <input id="customPopupInput" type="url" aria-label="Custom build URL" autocomplete="off" spellcheck="false">
+        <p class="custom-popup-error" id="customPopupError" role="alert" hidden></p>
+        <div class="custom-popup-actions">
+          <button class="transaction-button" id="customPopupCancel" type="button">CANCEL</button>
+          <button class="purchase-button" id="customPopupConfirm" type="button">IMPORT</button>
+        </div>
+      </section>
+    </div>
 
     <section class="shop-closed" id="shopClosed" aria-hidden="true">
       <button class="closed-hint" type="button"><kbd>P</kbd><span>Open Shop</span></button>
