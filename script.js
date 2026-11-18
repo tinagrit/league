@@ -40,6 +40,7 @@ const state = {
   detailId: null,
   filters: new Set(),
   role: 'All',
+  catalogGroup: 'all',
   query: '',
   gold: STARTING_GOLD,
   inventory: [],
@@ -54,8 +55,6 @@ const elements = {
   shopClosed: document.querySelector('#shopClosed'),
   search: document.querySelector('#itemSearch'),
   itemGrid: document.querySelector('#itemGrid'),
-  utilityItems: document.querySelector('#utilityItems'),
-  bootItems: document.querySelector('#bootItems'),
   inventory: document.querySelector('#inventory'),
   gold: document.querySelector('#goldValue'),
   sell: document.querySelector('#sellButton'),
@@ -68,6 +67,8 @@ const elements = {
   gameModeLabel: document.querySelector('#gameModeLabel'),
   previousGameMode: document.querySelector('#previousGameMode'),
   nextGameMode: document.querySelector('#nextGameMode'),
+  instructionsButton: document.querySelector('#instructionsButton'),
+  instructionsPopover: document.querySelector('#instructionsPopover'),
 };
 
 const numberFormat = new Intl.NumberFormat('en-US', { useGrouping: false });
@@ -92,6 +93,11 @@ function cycleGameMode(direction) {
   const nextIndex = (currentIndex + direction + GAME_MODES.length) % GAME_MODES.length;
   state.gameMode = GAME_MODES[nextIndex].id;
   renderGameMode();
+}
+
+function setInstructionsOpen(shouldOpen) {
+  elements.instructionsPopover.hidden = !shouldOpen;
+  elements.instructionsButton.setAttribute('aria-expanded', String(shouldOpen));
 }
 
 function isSummonersRiftItem([id, item]) {
@@ -178,10 +184,16 @@ function itemTier(item) {
 }
 
 function filteredItems() {
-  return [...state.items.values()]
-    .filter((item) => !item.tags?.includes('Consumable') && !item.tags?.includes('Trinket'))
+  const utilityIds = state.catalogGroup === 'elixirs'
+    ? UTILITY_IDS
+    : (state.catalogGroup === 'boots' ? BOOT_IDS : null);
+  const items = utilityIds
+    ? utilityIds.map((id) => state.items.get(id)).filter(Boolean)
+    : [...state.items.values()].filter((item) => !item.tags?.includes('Consumable') && !item.tags?.includes('Trinket'));
+
+  return items
     .filter(matchesFilters)
-    .filter(matchesRole)
+    .filter((item) => state.catalogGroup === 'all' ? matchesRole(item) : true)
     .filter(matchesQuery)
     .sort((a, b) => a.gold.total - b.gold.total || a.name.localeCompare(b.name));
 }
@@ -250,36 +262,9 @@ function renderCatalog() {
   });
 }
 
-function quickItemMarkup(item) {
-  if (!item) return '';
-  return `
-    <button class="quick-item ${state.rootId === item.id ? 'selected' : ''} ${purchaseCost(item).cost > state.gold ? 'cannot-afford' : ''}" type="button" data-quick-id="${item.id}" title="${item.name}">
-      <img src="${itemImage(item)}" alt="">
-      <span>${formatPrice(item.gold.total)}</span>
-    </button>`;
-}
-
-function renderQuickBuy() {
-  elements.utilityItems.innerHTML = UTILITY_IDS.map((id) => quickItemMarkup(state.allItems.get(id))).join('');
-  elements.bootItems.innerHTML = BOOT_IDS.map((id) => quickItemMarkup(state.allItems.get(id))).join('');
-  document.querySelectorAll('[data-quick-id]').forEach((button) => {
-    button.addEventListener('click', () => selectCatalogItem(button.dataset.quickId));
-    button.addEventListener('dblclick', () => {
-      selectCatalogItem(button.dataset.quickId);
-      purchaseSelected();
-    });
-    button.addEventListener('contextmenu', (event) => {
-      event.preventDefault();
-      selectCatalogItem(button.dataset.quickId);
-      purchaseSelected();
-    });
-  });
-}
-
 function updateSelectionHighlights() {
-  document.querySelectorAll('[data-catalog-id], [data-quick-id]').forEach((button) => {
-    const id = button.dataset.catalogId || button.dataset.quickId;
-    button.classList.toggle('selected', id === state.rootId);
+  document.querySelectorAll('[data-catalog-id]').forEach((button) => {
+    button.classList.toggle('selected', button.dataset.catalogId === state.rootId);
   });
 }
 
@@ -522,7 +507,6 @@ function renderInventory() {
 
 function renderAllDynamic() {
   renderInventory();
-  renderQuickBuy();
   renderCatalog();
   if (state.rootId) renderRightPanel();
 }
@@ -542,14 +526,43 @@ function updateFilterButtons() {
   });
 }
 
+function updateTopTabs() {
+  document.querySelectorAll('.role-filter').forEach((button) => {
+    button.classList.toggle('active', state.catalogGroup === 'all' && button.dataset.role === state.role);
+  });
+  document.querySelectorAll('.utility-filter').forEach((button) => {
+    const isActive = button.dataset.utilityTab === state.catalogGroup;
+    button.classList.toggle('active', isActive);
+    button.setAttribute('aria-pressed', String(isActive));
+  });
+}
+
 function bindControls() {
   elements.previousGameMode.addEventListener('click', () => cycleGameMode(-1));
   elements.nextGameMode.addEventListener('click', () => cycleGameMode(1));
+  elements.instructionsButton.addEventListener('click', (event) => {
+    event.stopPropagation();
+    setInstructionsOpen(elements.instructionsPopover.hidden);
+  });
+  document.addEventListener('click', (event) => {
+    if (!elements.instructionsPopover.hidden && !elements.instructionsPopover.contains(event.target)) {
+      setInstructionsOpen(false);
+    }
+  });
 
   document.querySelectorAll('.role-filter').forEach((button) => {
     button.addEventListener('click', () => {
       state.role = button.dataset.role;
-      document.querySelectorAll('.role-filter').forEach((candidate) => candidate.classList.toggle('active', candidate === button));
+      state.catalogGroup = 'all';
+      updateTopTabs();
+      renderCatalog();
+    });
+  });
+
+  document.querySelectorAll('.utility-filter').forEach((button) => {
+    button.addEventListener('click', () => {
+      state.catalogGroup = button.dataset.utilityTab;
+      updateTopTabs();
       renderCatalog();
     });
   });
@@ -596,7 +609,10 @@ function bindControls() {
       elements.search.select();
     }
     if (event.key === 'Escape') {
-      if (state.buildOverflowOpen) {
+      if (!elements.instructionsPopover.hidden) {
+        setInstructionsOpen(false);
+        elements.instructionsButton.focus();
+      } else if (state.buildOverflowOpen) {
         state.buildOverflowOpen = false;
         renderBuildsInto(state.allItems.get(state.detailId));
       } else if (state.sellMode) {
@@ -615,6 +631,7 @@ function bindControls() {
 async function init() {
   renderGameMode();
   renderInventory();
+  updateTopTabs();
   bindControls();
   try {
     const [itemResponse, categoryResponse] = await Promise.all([
@@ -631,7 +648,6 @@ async function init() {
     state.items = new Map([...state.allItems].filter(isSummonersRiftItem));
     state.shopCategories = new Map(Object.entries(categoryPayload)
       .map(([id, categories]) => [id, new Set(categories.map((category) => category.toLowerCase()))]));
-    renderQuickBuy();
     renderCatalog();
     selectCatalogItem('3036');
   } catch (error) {
