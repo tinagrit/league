@@ -13,7 +13,7 @@ const BUILD_GRID_SIZE = 6;
 const ADAPTIVE_FORCE_TARGET = 'ability-power';
 const GAME_MODES = [
   { id: 'random', label: 'RANDOM BUILD', startLabel: 'START RANDOM' },
-  { id: 'create-custom', label: 'CREATE CUSTOM', startLabel: 'CREATE' },
+  { id: 'create-custom', label: 'CREATE CUSTOM', startLabel: 'SHARE' },
   { id: 'import-custom', label: 'IMPORT CUSTOM', startLabel: 'IMPORT' },
 ];
 
@@ -48,6 +48,8 @@ const state = {
   gold: STARTING_GOLD,
   inventory: [],
   gameMode: GAME_MODES[0].id,
+  hasImportedTarget: false,
+  importedTargetStats: null,
   history: [],
   sellMode: false,
   buildOverflowOpen: false,
@@ -92,7 +94,9 @@ function formatPrice(value) {
 function renderGameMode() {
   const mode = GAME_MODES.find(({ id }) => id === state.gameMode) || GAME_MODES[0];
   elements.gameModeLabel.textContent = mode.label;
-  elements.start.textContent = mode.startLabel;
+  elements.start.textContent = state.hasImportedTarget && mode.id === 'import-custom'
+    ? 'START CUSTOM'
+    : mode.startLabel;
   elements.start.dataset.gameMode = mode.id;
 }
 
@@ -116,6 +120,39 @@ function isSummonersRiftItem([id, item]) {
     && !item.requiredChampion
     && Number(id) >= 1000
     && Number(id) < 10000;
+}
+
+function shareableInventoryItemIds() {
+  const catalogIds = [...state.items.values()]
+    .filter((item) => !item.tags?.includes('Trinket'))
+    .filter((item) => !item.tags?.includes('Consumable') || UTILITY_IDS.includes(item.id))
+    .map((item) => item.id);
+  const shareableIds = new Set(catalogIds);
+
+  function addTreeComponents(itemId) {
+    const item = state.allItems.get(itemId);
+    (item?.from || []).forEach((componentId) => {
+      if (shareableIds.has(componentId)) return;
+      shareableIds.add(componentId);
+      addTreeComponents(componentId);
+    });
+  }
+
+  catalogIds.forEach(addTreeComponents);
+  return [...shareableIds];
+}
+
+function importCustomTarget(itemIds) {
+  const importedItems = itemIds.map((id) => state.allItems.get(id)).filter(Boolean);
+  state.importedTargetStats = LeagueStats.aggregateItems(importedItems, state.passives, { adaptiveTarget: ADAPTIVE_FORCE_TARGET });
+  state.hasImportedTarget = true;
+  state.gameMode = 'import-custom';
+  state.inventory = [];
+  state.history = [];
+  state.sellMode = false;
+  renderGameMode();
+  renderTargetStats();
+  renderAllDynamic();
 }
 
 function searchableText(item) {
@@ -520,14 +557,29 @@ function bindPenetrationOverflowHandling() {
   updatePenetrationStatOverflow();
 }
 
+function statHasValue(value) {
+  if (typeof value === 'number') return value !== 0;
+  return Boolean(value && (value.flat || value.percent));
+}
+
+function renderStatsSection(section, totals, highlightNonZero = false) {
+  section.querySelectorAll('[data-stat]').forEach((statElement) => {
+    const statValue = totals[statElement.dataset.stat];
+    const valueElement = statElement.querySelector('span');
+    if (valueElement) valueElement.textContent = LeagueStats.formatStat(statElement.dataset.stat, statValue);
+    if (highlightNonZero) statElement.classList.toggle('inactive', !statHasValue(statValue));
+  });
+  updatePenetrationStatOverflow();
+}
+
+function renderTargetStats() {
+  if (state.importedTargetStats) renderStatsSection(elements.targetStats, state.importedTargetStats, true);
+}
+
 function renderCurrentStats() {
   const inventoryItems = state.inventory.map((id) => state.allItems.get(id)).filter(Boolean);
   const totals = LeagueStats.aggregateItems(inventoryItems, state.passives, { adaptiveTarget: ADAPTIVE_FORCE_TARGET });
-  elements.currentStats.querySelectorAll('[data-stat]').forEach((statElement) => {
-    const valueElement = statElement.querySelector('span');
-    if (valueElement) valueElement.textContent = LeagueStats.formatStat(statElement.dataset.stat, totals[statElement.dataset.stat]);
-  });
-  updatePenetrationStatOverflow();
+  renderStatsSection(elements.currentStats, totals);
 }
 
 function renderInventory() {
@@ -701,6 +753,11 @@ async function init() {
     state.shopCategories = new Map(Object.entries(categoryPayload)
       .map(([id, categories]) => [id, new Set(categories.map((category) => category.toLowerCase()))]));
     state.passives = Array.isArray(passivePayload) ? passivePayload : [];
+    CustomInventory.initialize({
+      itemIds: shareableInventoryItemIds(),
+      getInventory: () => [...state.inventory],
+      replaceInventory: importCustomTarget,
+    });
     renderCurrentStats();
     renderCatalog();
     selectCatalogItem('3036');
