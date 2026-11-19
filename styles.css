@@ -202,6 +202,29 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   border-bottom: 1px solid #1c3941;
 }
 
+.mode-setup-controls[hidden],
+.active-game-controls[hidden] { display: none; }
+
+.active-game-controls {
+  display: grid;
+  gap: 8px;
+  align-items: center;
+}
+
+.game-stopwatch {
+  color: var(--gold-bright);
+  font-family: "Beaufort for LOL", serif;
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+  font-weight: bold;
+  line-height: 1;
+  letter-spacing: 1px;
+  text-align: center;
+  text-shadow: 0 0 12px rgba(226, 200, 117, .2);
+}
+
+.end-game-button { color: #e8cfc5; }
+
 .game-mode-selector {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr) 30px;

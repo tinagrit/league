@@ -7,10 +7,12 @@ const ITEM_IMAGE_PATH = `dragontail/${PATCH_VERSION}/img/item/`;
 const STARTING_GOLD = 20000;
 const UTILITY_IDS = ['2138', '2139', '2140'];
 const BOOT_IDS = ['1001', '3006', '3008', '3009', '3020', '3047', '3111', '3158'];
+const EPIC_BOOT_IDS = BOOT_IDS.filter((id) => id !== '1001');
 const JUNGLE_COMPANION_IDS = new Set(['1101', '1102', '1103', '1105', '1106', '1107']);
 const TIER_ORDER = ['Starter', 'Basic', 'Epic', 'Legendary'];
 const BUILD_GRID_SIZE = 6;
 const ADAPTIVE_FORCE_TARGET = 'ability-power';
+const DEBUG_SHOW_RANDOM_BUILD = true;
 const GAME_MODES = [
   { id: 'random', label: 'RANDOM BUILD', startLabel: 'START RANDOM' },
   { id: 'create-custom', label: 'CREATE CUSTOM', startLabel: 'SHARE' },
@@ -49,6 +51,9 @@ const state = {
   inventory: [],
   gameMode: GAME_MODES[0].id,
   gameStarted: false,
+  gameStartedAt: null,
+  randomTargetItemIds: [],
+  randomTargetStats: null,
   hasImportedTarget: false,
   importedTargetStats: null,
   history: [],
@@ -70,6 +75,10 @@ const elements = {
   itemDetails: document.querySelector('#itemDetails'),
   purchase: document.querySelector('#purchaseButton'),
   start: document.querySelector('#startButton'),
+  modeSetupControls: document.querySelector('#modeSetupControls'),
+  activeGameControls: document.querySelector('#activeGameControls'),
+  gameStopwatch: document.querySelector('#gameStopwatch'),
+  end: document.querySelector('#endButton'),
   gameModeLabel: document.querySelector('#gameModeLabel'),
   previousGameMode: document.querySelector('#previousGameMode'),
   nextGameMode: document.querySelector('#nextGameMode'),
@@ -94,6 +103,7 @@ let penetrationOverflowFrame = 0;
 let penetrationResizeObserver;
 let penetrationMutationObserver;
 let customPopupMode = null;
+let stopwatchInterval = null;
 
 function itemImage(item) {
   return `${ITEM_IMAGE_PATH}${item.image.full}`;
@@ -101,6 +111,37 @@ function itemImage(item) {
 
 function formatPrice(value) {
   return value === 0 ? 'Free' : numberFormat.format(value);
+}
+
+function formatStopwatch(elapsedMilliseconds) {
+  const totalTenths = Math.max(0, Math.floor(elapsedMilliseconds / 100));
+  const minutes = Math.floor(totalTenths / 600);
+  const seconds = Math.floor(totalTenths / 10) % 60;
+  const tenths = totalTenths % 10;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${tenths}`;
+}
+
+function updateStopwatch() {
+  const elapsed = state.gameStartedAt ? Date.now() - state.gameStartedAt : 0;
+  elements.gameStopwatch.textContent = formatStopwatch(elapsed);
+}
+
+function syncRunningGameControls() {
+  const isRunning = state.gameStarted && (state.gameMode === 'random' || state.gameMode === 'import-custom');
+  elements.modeSetupControls.hidden = isRunning;
+  elements.activeGameControls.hidden = !isRunning;
+
+  if (isRunning) {
+    if (!state.gameStartedAt) state.gameStartedAt = Date.now();
+    updateStopwatch();
+    if (!stopwatchInterval) stopwatchInterval = window.setInterval(updateStopwatch, 100);
+    return;
+  }
+
+  if (stopwatchInterval) window.clearInterval(stopwatchInterval);
+  stopwatchInterval = null;
+  state.gameStartedAt = null;
+  elements.gameStopwatch.textContent = '00:00.0';
 }
 
 function renderGameMode() {
@@ -116,6 +157,7 @@ function renderGameMode() {
   elements.shopLockOverlay.setAttribute('aria-hidden', String(!shopLocked));
   elements.catalogShell.inert = shopLocked;
   elements.detailPanel.inert = shopLocked;
+  syncRunningGameControls();
   renderTargetStats();
 }
 
@@ -124,6 +166,9 @@ function cycleGameMode(direction) {
   const nextIndex = (currentIndex + direction + GAME_MODES.length) % GAME_MODES.length;
   state.gameMode = GAME_MODES[nextIndex].id;
   state.gameStarted = false;
+  state.gameStartedAt = null;
+  state.randomTargetItemIds = [];
+  state.randomTargetStats = null;
   state.inventory = [];
   state.history = [];
   state.sellMode = false;
@@ -193,6 +238,9 @@ function openImportPopup(url = '', errorMessage = '') {
 function showInitialImportError(url, error) {
   state.gameMode = 'import-custom';
   state.gameStarted = false;
+  state.gameStartedAt = null;
+  state.randomTargetItemIds = [];
+  state.randomTargetStats = null;
   state.hasImportedTarget = false;
   state.importedTargetStats = null;
   state.inventory = [];
@@ -229,8 +277,10 @@ function handlePrimaryModeAction() {
     openImportPopup();
     return;
   }
+  if (state.gameMode === 'random' && !generateRandomTarget()) return;
 
   state.gameStarted = true;
+  state.gameStartedAt = Date.now();
   renderGameMode();
   renderAllDynamic();
 }
@@ -271,6 +321,9 @@ function importCustomTarget(itemIds) {
   state.hasImportedTarget = true;
   state.gameMode = 'import-custom';
   state.gameStarted = false;
+  state.gameStartedAt = null;
+  state.randomTargetItemIds = [];
+  state.randomTargetStats = null;
   state.inventory = [];
   state.history = [];
   state.sellMode = false;
@@ -351,6 +404,52 @@ function itemTier(item) {
   if (!hasComponents) return 'Basic';
   const buildsFurther = item.into?.some((id) => state.items.has(id));
   return buildsFurther ? 'Epic' : 'Legendary';
+}
+
+function randomItem(items, random = Math.random) {
+  return items[Math.floor(random() * items.length)];
+}
+
+function generateRandomBuild(random = Math.random) {
+  const itemCount = 3 + Math.floor(random() * 4);
+  const build = [];
+  const selectedLegendaryIds = new Set();
+  const bootCandidates = EPIC_BOOT_IDS.map((id) => state.items.get(id)).filter(Boolean);
+  const itemCandidates = [...state.items.values()]
+    .filter((item) => !item.tags?.includes('Boots'))
+    .filter((item) => !item.tags?.includes('Consumable'))
+    .filter((item) => !item.tags?.includes('Trinket'));
+
+  if (random() < 0.5 && bootCandidates.length) build.push(randomItem(bootCandidates, random));
+
+  while (build.length < itemCount) {
+    const eligibleItems = itemCandidates.filter((item) =>
+      itemTier(item) !== 'Legendary' || !selectedLegendaryIds.has(item.id));
+    if (!eligibleItems.length) break;
+    const item = randomItem(eligibleItems, random);
+    build.push(item);
+    if (itemTier(item) === 'Legendary') selectedLegendaryIds.add(item.id);
+  }
+
+  return build;
+}
+
+function generateRandomTarget() {
+  const build = generateRandomBuild();
+  if (build.length < 3) return false;
+  state.randomTargetItemIds = build.map((item) => item.id);
+  state.randomTargetStats = LeagueStats.aggregateItems(build, state.passives, { adaptiveTarget: ADAPTIVE_FORCE_TARGET });
+  if (DEBUG_SHOW_RANDOM_BUILD) {
+    console.group('Random build answer');
+    console.table(build.map((item, index) => ({
+      slot: index + 1,
+      item: item.name,
+      id: item.id,
+      tier: itemTier(item),
+    })));
+    console.groupEnd();
+  }
+  return true;
 }
 
 function filteredItems() {
@@ -702,9 +801,9 @@ function renderStatsSection(section, totals, highlightNonZero = false) {
 }
 
 function renderTargetStats() {
-  const totals = state.gameMode === 'import-custom' && state.importedTargetStats
-    ? state.importedTargetStats
-    : LeagueStats.createEmptyStats();
+  let totals = LeagueStats.createEmptyStats();
+  if (state.gameMode === 'random' && state.randomTargetStats) totals = state.randomTargetStats;
+  if (state.gameMode === 'import-custom' && state.importedTargetStats) totals = state.importedTargetStats;
   renderStatsSection(elements.targetStats, totals, true);
 }
 
