@@ -153,12 +153,19 @@
     };
   }
 
+  function scaledMoveSpeed(value) {
+    if (Number.isFinite(value)) return value;
+    const flat = value?.flat || 0;
+    const percent = value?.percent || 0;
+    return flat * (1 + percent / 100);
+  }
+
   function numericStatValue(stats, key) {
     const value = stats[key];
     if (Number.isFinite(value)) return value;
     if (!value || typeof value !== 'object') return 0;
     if (key === 'health-regen' || key === 'mana-regen') return value.percent || value.flat || 0;
-    if (key === 'move-speed') return value.flat || value.percent || 0;
+    if (key === 'move-speed') return scaledMoveSpeed(value);
     return (value.flat || 0) + (value.percent || 0);
   }
 
@@ -214,6 +221,7 @@
   function aggregateItems(items, passiveRules = [], options = {}) {
     const totals = (items || []).reduce((total, item) => addStats(total, statsForItem(item)), createEmptyStats());
     applyPassives(totals, items, passiveRules, options);
+    totals['move-speed'] = scaledMoveSpeed(totals['move-speed']);
     roundStats(totals);
     totals['critical-strike-chance'] = Math.min(totals['critical-strike-chance'], 100);
     return totals;
@@ -235,8 +243,10 @@
 
   function formatStat(key, value) {
     if (key === 'armor-penetration' || key === 'magic-penetration') return formatMixedStat(value, true);
-    if (key === 'health-regen' || key === 'mana-regen') return formatMixedStat(value, false, true);
-    if (mixedStats.includes(key)) return formatMixedStat(value);
+    if (key === 'move-speed') return formatNumber(scaledMoveSpeed(value));
+    if (key === 'health-regen' || key === 'mana-regen') {
+      return `${formatNumber((value?.flat || 0) + (value?.percent || 0))}%`;
+    }
     if (percentStats.has(key)) return `${formatNumber(value || 0)}%`;
     return formatNumber(value || 0);
   }
