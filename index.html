@@ -35,8 +35,10 @@
             <button class="purchase-button" id="startButton" type="button">START RANDOM</button>
           </div>
           <div class="active-game-controls" id="activeGameControls" hidden>
-            <time class="game-stopwatch" id="gameStopwatch" aria-label="Elapsed time">00:00.0</time>
-            <button class="purchase-button end-game-button" id="endButton" type="button">END</button>
+            <span class="game-status">GAME ONGOING</span>
+            <button class="end-game-button" id="endButton" type="button" aria-label="End game" title="End game">×</button>
+            <img class="game-map-icon" src="staticons/sr.webp" alt="">
+            <span class="game-stopwatch" id="gameStopwatch" role="timer" aria-label="Elapsed time">00:00</span>
           </div>
         </div>
 

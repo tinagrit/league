@@ -117,11 +117,9 @@ function formatPrice(value) {
 }
 
 function formatStopwatch(elapsedMilliseconds) {
-  const totalTenths = Math.max(0, Math.floor(elapsedMilliseconds / 100));
-  const minutes = Math.floor(totalTenths / 600);
-  const seconds = Math.floor(totalTenths / 10) % 60;
-  const tenths = totalTenths % 10;
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${tenths}`;
+  const totalSeconds = Math.max(0, Math.floor(elapsedMilliseconds / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  return `${String(minutes).padStart(2, '0')}:${String(totalSeconds % 60).padStart(2, '0')}`;
 }
 
 function updateStopwatch() {
@@ -137,14 +135,14 @@ function syncRunningGameControls() {
   if (isRunning) {
     if (!state.gameStartedAt) state.gameStartedAt = Date.now();
     updateStopwatch();
-    if (!stopwatchInterval) stopwatchInterval = window.setInterval(updateStopwatch, 100);
+    if (!stopwatchInterval) stopwatchInterval = window.setInterval(updateStopwatch, 1000);
     return;
   }
 
   if (stopwatchInterval) window.clearInterval(stopwatchInterval);
   stopwatchInterval = null;
   state.gameStartedAt = null;
-  elements.gameStopwatch.textContent = '00:00.0';
+  elements.gameStopwatch.textContent = formatStopwatch(0);
 }
 
 function renderGameMode() {
@@ -271,7 +269,8 @@ function confirmCustomPopup() {
   }
 }
 
-function handlePrimaryModeAction() {
+async function handlePrimaryModeAction() {
+  if (state.gameStarted || elements.modeSetupControls.inert) return;
   if (state.gameMode === 'create-custom') {
     openSharePopup();
     return;
@@ -282,10 +281,24 @@ function handlePrimaryModeAction() {
   }
   if (state.gameMode === 'random' && !generateRandomTarget()) return;
 
+  const setup = elements.modeSetupControls;
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    setup.inert = true;
+    try {
+      await setup.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 250,
+        easing: 'ease-in-out',
+      }).finished;
+    } finally {
+      setup.inert = false;
+    }
+  }
+
   state.gameStarted = true;
   state.gameStartedAt = Date.now();
   renderGameMode();
-  renderAllDynamic();
+  const selectedItem = state.allItems.get(state.detailId);
+  if (selectedItem) updatePurchaseState(selectedItem);
 }
 
 function isSummonersRiftItem([id, item]) {
