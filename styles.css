@@ -556,6 +556,81 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
 .item-tile .price { color: #ddd49a; font-size: 16px; font-weight: bold;}
 .item-tile.cannot-afford img { filter: grayscale(.7) brightness(.65); }
 .item-tile.cannot-afford:hover img { filter: grayscale(.25) brightness(.85); }
+.item-tile.purchase-blocked,
+.build-slot.purchase-blocked,
+.overflow-item.purchase-blocked,
+.tree-node.purchase-blocked { position: relative; }
+
+.item-tile.purchase-blocked::after,
+.build-slot.purchase-blocked::after,
+.overflow-item.purchase-blocked::after,
+.tree-node.purchase-blocked::after {
+  position: absolute;
+  z-index: 3;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.restriction-owned::after {
+  content: "✓";
+  color: #55dfff;
+  font: bold 28px/1 "Spiegel", sans-serif;
+  text-shadow: 0 1px 4px #00191f, 0 0 7px rgba(24, 190, 225, .72);
+}
+
+.restriction-locked::after {
+  content: "🔒";
+  font-size: 14px;
+}
+
+.item-tile.restriction-owned::after {
+  top: 24px;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.build-slot.restriction-owned::after {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.tree-node.restriction-owned::after {
+  top: 25px;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.tree-node.root.restriction-owned::after { top: 32px; }
+
+.overflow-item.restriction-owned::after {
+  top: 50%;
+  left: 29px;
+  transform: translate(-50%, -50%);
+}
+
+.item-tile.restriction-locked .price,
+.tree-node.restriction-locked > span,
+.overflow-item.restriction-locked small { visibility: hidden; }
+
+.item-tile.restriction-locked::after,
+.tree-node.restriction-locked::after {
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.build-slot.restriction-locked::after {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.overflow-item.restriction-locked::after {
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+}
 .no-results { grid-column: 1 / -1; padding: 90px 20px; color: #6f8486; text-align: center; font-size: 15px; font-family: "Spiegel", sans-serif; }
 .no-results strong { display: block; margin-bottom: 8px; color: #bfc8c5; font: 22px "Spiegel", sans-serif; font-weight: bold; }
 
@@ -723,6 +798,15 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
 .tree-node.cannot-afford:hover img { filter: grayscale(.35) brightness(.76); }
 .tree-node span { color: #a99d6d; font-size: 16px; font-weight: bold;}
 .tree-node:hover img { border-color: #f0d27a; }
+
+.item-tile.purchase-blocked img,
+.item-tile.purchase-blocked:hover img,
+.build-slot.purchase-blocked img,
+.build-slot.purchase-blocked:hover img,
+.overflow-item.purchase-blocked img,
+.overflow-item.purchase-blocked:hover img,
+.tree-node.purchase-blocked img,
+.tree-node.purchase-blocked:hover img { filter: grayscale(1) brightness(.42); }
 
 .item-details { min-height: 0; padding: 18px 17px 22px; overflow-y: auto; scrollbar-width: none; }
 .item-details::-webkit-scrollbar { display: none; }

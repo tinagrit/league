@@ -1,0 +1,167 @@
+
+[
+  {
+    "group": "Annul",
+    "items": [
+      "Verdant Barrier",
+      "Banshee's Veil",
+      "Edge of Night"
+    ]
+  },
+  {
+    "group": "Blight",
+    "items": [
+      "Blighting Jewel",
+      "Bloodletter's Curse",
+      "Cryptbloom",
+      "Terminus",
+      "Void Staff"
+    ]
+  },
+  {
+    "group": "Boots",
+    "items": [
+      "Boots",
+      "Slightly Magical Boots",
+      "Berserker's Greaves",
+      "Boots of Swiftness",
+      "Gluttonous Greaves",
+      "Ionian Boots of Lucidity",
+      "Mercury's Treads",
+      "Plated Steelcaps",
+      "Sorcerer's Shoes",
+      "Armored Advance",
+      "Chainlaced Crushers",
+      "Crimson Lucidity",
+      "Gunmetal Greaves",
+      "Immortal Path",
+      "Spellslinger's Shoes",
+      "Swiftmarch"
+    ]
+  },
+  {
+    "group": "Dirk",
+    "items": [
+      "Serrated Dirk"
+    ]
+  },
+  {
+    "group": "Eternity",
+    "items": [
+      "Catalyst of Aeons",
+      "Rod of Ages"
+    ]
+  },
+  {
+    "group": "Fatality",
+    "items": [
+      "Last Whisper",
+      "Black Cleaver",
+      "Lord Dominik's Regards",
+      "Mortal Reminder",
+      "Serylda's Grudge",
+      "Terminus"
+    ]
+  },
+  {
+    "group": "Glory",
+    "items": [
+      "Dark Seal",
+      "Mejai's Soulstealer"
+    ]
+  },
+  {
+    "group": "Hydra",
+    "items": [
+      "Tiamat",
+      "Profane Hydra",
+      "Ravenous Hydra",
+      "Stridebreaker",
+      "Titanic Hydra"
+    ]
+  },
+  {
+    "group": "Immolate",
+    "items": [
+      "Bami's Cinder",
+      "Sunfire Aegis",
+      "Hollow Radiance"
+    ]
+  },
+  {
+    "group": "Lifeline",
+    "items": [
+      "Archangel's Staff",
+      "Hexdrinker",
+      "Immortal Shieldbow",
+      "Maw of Malmortius",
+      "Protoplasm Harness",
+      "Seraph's Embrace",
+      "Sterak's Gage"
+    ]
+  },
+  {
+    "group": "Manaflow",
+    "items": [
+      "Archangel's Staff",
+      "Manamune",
+      "Tear of the Goddess",
+      "Whispering Circlet",
+      "Winter's Approach"
+    ]
+  },
+  {
+    "group": "Momentum",
+    "items": [
+      "Dead Man's Plate"
+    ]
+  },
+  {
+    "group": "Quicksilver",
+    "items": [
+      "Mercurial Scimitar",
+      "Quicksilver Sash"
+    ]
+  },
+  {
+    "group": "Spellblade",
+    "items": [
+      "Sheen",
+      "Bloodsong",
+      "Dusk and Dawn",
+      "Essence Reaver",
+      "Iceborn Gauntlet",
+      "Lich Bane",
+      "Trinity Force"
+    ]
+  },
+  {
+    "group": "Starter",
+    "items": [
+      "Bloodsong",
+      "Bounty of Worlds",
+      "Celestial Opposition",
+      "Doran's Blade",
+      "Doran's Bow",
+      "Doran's Helm",
+      "Doran's Ring",
+      "Doran's Shield",
+      "Dream Maker",
+      "Gustwalker Hatchling",
+      "Mosstomper Seedling",
+      "Scorchclaw Pup",
+      "Solstice Sleigh",
+      "World Atlas",
+      "Runic Compass",
+      "Zaz'Zak's Realmspike"
+    ]
+  },
+  {
+    "group": "Stasis",
+    "items": [
+      "Seeker's Armguard",
+      "Shattered Armguard",
+      "Zhonya's Hourglass"
+    ]
+  }
+]

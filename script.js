@@ -3,6 +3,7 @@ const PATCH_VERSION = "16.20.1";
 const DATA_PATH = `dragontail/${PATCH_VERSION}/data/en_US/item.json`;
 const SHOP_CATEGORIES_PATH = 'categories.json';
 const PASSIVE_PATH = 'passive.json';
+const GROUPS_PATH = 'groups.json';
 const ITEM_IMAGE_PATH = `dragontail/${PATCH_VERSION}/img/item/`;
 const STARTING_GOLD = 20000;
 const UTILITY_IDS = ['2138', '2139', '2140'];
@@ -40,6 +41,7 @@ const state = {
   allItems: new Map(),
   items: new Map(),
   shopCategories: new Map(),
+  itemGroups: new Map(),
   passives: [],
   rootId: null,
   detailId: null,
@@ -406,6 +408,35 @@ function itemTier(item) {
   return buildsFurther ? 'Epic' : 'Legendary';
 }
 
+function indexItemGroups(groupPayload) {
+  const groupsByName = new Map();
+  (Array.isArray(groupPayload) ? groupPayload : []).forEach(({ group, items }) => {
+    if (!group || !Array.isArray(items)) return;
+    items.forEach((itemName) => {
+      if (!groupsByName.has(itemName)) groupsByName.set(itemName, new Set());
+      groupsByName.get(itemName).add(group);
+    });
+  });
+
+  const groupsById = new Map();
+  state.allItems.forEach((item, id) => {
+    groupsById.set(id, new Set(groupsByName.get(item.name) || []));
+  });
+  return groupsById;
+}
+
+function groupsForItem(item) {
+  return state.itemGroups.get(item?.id) || new Set();
+}
+
+function addItemGroups(target, item) {
+  groupsForItem(item).forEach((group) => target.add(group));
+}
+
+function conflictsWithGroups(item, ownedGroups) {
+  return [...groupsForItem(item)].some((group) => ownedGroups.has(group));
+}
+
 function randomItem(items, random = Math.random) {
   return items[Math.floor(random() * items.length)];
 }
@@ -414,21 +445,28 @@ function generateRandomBuild(random = Math.random) {
   const itemCount = 3 + Math.floor(random() * 4);
   const build = [];
   const selectedLegendaryIds = new Set();
+  const selectedGroups = new Set();
   const bootCandidates = EPIC_BOOT_IDS.map((id) => state.items.get(id)).filter(Boolean);
   const itemCandidates = [...state.items.values()]
     .filter((item) => !item.tags?.includes('Boots'))
     .filter((item) => !item.tags?.includes('Consumable'))
     .filter((item) => !item.tags?.includes('Trinket'));
 
-  if (random() < 0.5 && bootCandidates.length) build.push(randomItem(bootCandidates, random));
+  if (random() < 0.5 && bootCandidates.length) {
+    const boot = randomItem(bootCandidates, random);
+    build.push(boot);
+    addItemGroups(selectedGroups, boot);
+  }
 
   while (build.length < itemCount) {
     const eligibleItems = itemCandidates.filter((item) =>
-      itemTier(item) !== 'Legendary' || !selectedLegendaryIds.has(item.id));
+      !conflictsWithGroups(item, selectedGroups)
+      && (itemTier(item) !== 'Legendary' || !selectedLegendaryIds.has(item.id)));
     if (!eligibleItems.length) break;
     const item = randomItem(eligibleItems, random);
     build.push(item);
     if (itemTier(item) === 'Legendary') selectedLegendaryIds.add(item.id);
+    addItemGroups(selectedGroups, item);
   }
 
   return build;
@@ -494,10 +532,36 @@ function purchaseCost(item) {
   };
 }
 
+function purchaseRestriction(item, pricing = purchaseCost(item)) {
+  const remainingInventory = state.inventory.filter((_, index) => !pricing.consumedIndexes.includes(index));
+  const alreadyOwned = remainingInventory.includes(item.id);
+
+  if (itemTier(item) === 'Legendary' && alreadyOwned) {
+    return { type: 'owned', reason: 'You already own this Legendary item' };
+  }
+
+  const itemGroups = groupsForItem(item);
+  if (!itemGroups.size) return null;
+  const conflictingItem = remainingInventory
+    .map((id) => state.allItems.get(id))
+    .find((ownedItem) => ownedItem && [...groupsForItem(ownedItem)].some((group) => itemGroups.has(group)));
+  if (!conflictingItem) return null;
+
+  return alreadyOwned
+    ? { type: 'owned', reason: 'You already own this restricted item' }
+    : { type: 'locked', reason: `${conflictingItem.name} blocks this item` };
+}
+
+function restrictionClasses(restriction) {
+  return restriction ? `purchase-blocked restriction-${restriction.type}` : '';
+}
+
 function itemTileMarkup(item) {
-  const unaffordable = purchaseCost(item).cost > state.gold;
+  const pricing = purchaseCost(item);
+  const unaffordable = pricing.cost > state.gold;
+  const restriction = purchaseRestriction(item, pricing);
   return `
-    <button class="item-tile ${state.rootId === item.id ? 'selected' : ''} ${unaffordable ? 'cannot-afford' : ''}" type="button" data-catalog-id="${item.id}" title="${item.name}">
+    <button class="item-tile ${state.rootId === item.id ? 'selected' : ''} ${unaffordable ? 'cannot-afford' : ''} ${restrictionClasses(restriction)}" type="button" data-catalog-id="${item.id}" title="${item.name}${restriction ? ` — ${restriction.reason}` : ''}">
       <img src="${itemImage(item)}" alt="" loading="lazy">
       <span class="price">${formatPrice(item.gold.total)}</span>
     </button>`;
@@ -561,8 +625,22 @@ function selectTreeItem(id) {
 
 function buildSlotMarkup(item) {
   if (!item) return '<div class="build-slot" aria-hidden="true"></div>';
-  const unaffordable = purchaseCost(item).cost > state.gold;
-  return `<button class="build-slot filled ${unaffordable ? 'cannot-afford' : ''}" type="button" data-build-id="${item.id}" title="${item.name}"><img src="${itemImage(item)}" alt="${item.name}"></button>`;
+  const pricing = purchaseCost(item);
+  const unaffordable = pricing.cost > state.gold;
+  const restriction = purchaseRestriction(item, pricing);
+  return `<button class="build-slot filled ${unaffordable ? 'cannot-afford' : ''} ${restrictionClasses(restriction)}" type="button" data-build-id="${item.id}" title="${item.name}${restriction ? ` — ${restriction.reason}` : ''}"><img src="${itemImage(item)}" alt="${item.name}"></button>`;
+}
+
+function overflowItemMarkup(item) {
+  const pricing = purchaseCost(item);
+  const unaffordable = pricing.cost > state.gold;
+  const restriction = purchaseRestriction(item, pricing);
+  return `
+    <button class="overflow-item ${unaffordable ? 'cannot-afford' : ''} ${restrictionClasses(restriction)}" type="button" data-build-id="${item.id}" title="${item.name}${restriction ? ` — ${restriction.reason}` : ''}">
+      <img src="${itemImage(item)}" alt="">
+      <span>${item.name}</span>
+      <small>${formatPrice(item.gold.total)}</small>
+    </button>`;
 }
 
 function renderBuildsInto(item) {
@@ -578,12 +656,7 @@ function renderBuildsInto(item) {
     hasOverflow ? `<button class="build-slot overflow" id="buildOverflowButton" type="button">+${upgrades.length - visibleCount}</button>` : '',
     state.buildOverflowOpen && hasOverflow ? `
       <div class="build-overflow-list">
-        ${upgrades.slice(visibleCount).map((upgrade) => `
-          <button class="overflow-item ${purchaseCost(upgrade).cost > state.gold ? 'cannot-afford' : ''}" type="button" data-build-id="${upgrade.id}">
-            <img src="${itemImage(upgrade)}" alt="">
-            <span>${upgrade.name}</span>
-            <small>${formatPrice(upgrade.gold.total)}</small>
-          </button>`).join('')}
+        ${upgrades.slice(visibleCount).map(overflowItemMarkup).join('')}
       </div>` : '',
   ].join('');
 
@@ -625,12 +698,14 @@ function treeNodeMarkup(id, isRoot = false, ancestry = new Set()) {
   const nextAncestry = new Set(ancestry).add(id);
   const components = (item.from || []).filter((componentId) => state.allItems.has(componentId));
   const layout = treeLayoutMetrics(id, ancestry);
-  const displayCost = isRoot ? purchaseCost(item).cost : item.gold.total;
-  const unaffordable = purchaseCost(item).cost > state.gold;
+  const pricing = purchaseCost(item);
+  const displayCost = isRoot ? pricing.cost : item.gold.total;
+  const unaffordable = pricing.cost > state.gold;
+  const restriction = purchaseRestriction(item, pricing);
 
   return `
     <li style="--branch-width:${layout.span * 82}px;--node-offset:${layout.anchor * 82}px;--remaining-width:${(layout.span - layout.anchor) * 82}px">
-      <button class="tree-node ${isRoot ? 'root' : ''} ${state.detailId === id ? 'tree-selected' : ''} ${unaffordable ? 'cannot-afford' : ''}" type="button" data-tree-id="${id}" title="${item.name}">
+      <button class="tree-node ${isRoot ? 'root' : ''} ${state.detailId === id ? 'tree-selected' : ''} ${unaffordable ? 'cannot-afford' : ''} ${restrictionClasses(restriction)}" type="button" data-tree-id="${id}" title="${item.name}${restriction ? ` — ${restriction.reason}` : ''}">
         <img src="${itemImage(item)}" alt="${item.name}">
         <span>${formatPrice(displayCost)}</span>
       </button>
@@ -701,15 +776,18 @@ function renderItemDetails(item) {
 
 function updatePurchaseState(item) {
   const pricing = purchaseCost(item);
+  const restriction = purchaseRestriction(item, pricing);
   const canAfford = pricing.cost <= state.gold;
   const hasRoom = state.inventory.length - pricing.consumedIndexes.length < 6;
   const buyingEnabled = canPurchaseItems();
-  elements.purchase.disabled = !buyingEnabled || !canAfford || !hasRoom;
+  elements.purchase.disabled = !buyingEnabled || Boolean(restriction) || !canAfford || !hasRoom;
   elements.purchase.title = !buyingEnabled
     ? 'Start this mode before purchasing items'
+    : (restriction
+    ? restriction.reason
     : (!canAfford
     ? `Need ${numberFormat.format(pricing.cost - state.gold)} more gold`
-    : (!hasRoom ? 'Inventory is full' : 'Purchase item'));
+    : (!hasRoom ? 'Inventory is full' : 'Purchase item')));
 }
 
 function renderRightPanel() {
@@ -726,7 +804,9 @@ function purchaseSelected() {
   if (!canPurchaseItems()) return;
   const item = state.allItems.get(state.detailId);
   if (!item) return;
-  const { cost, consumedIndexes } = purchaseCost(item);
+  const pricing = purchaseCost(item);
+  const { cost, consumedIndexes } = pricing;
+  if (purchaseRestriction(item, pricing)) return;
   if (cost > state.gold) return;
   if (state.inventory.length - consumedIndexes.length >= 6) return;
 
@@ -984,24 +1064,28 @@ async function init() {
   updateTopTabs();
   bindControls();
   try {
-    const [itemResponse, categoryResponse, passiveResponse] = await Promise.all([
+    const [itemResponse, categoryResponse, passiveResponse, groupResponse] = await Promise.all([
       fetch(DATA_PATH),
       fetch(SHOP_CATEGORIES_PATH),
       fetch(PASSIVE_PATH),
+      fetch(GROUPS_PATH),
     ]);
     if (!itemResponse.ok) throw new Error(`Item data returned ${itemResponse.status}`);
     if (!categoryResponse.ok) throw new Error(`Shop categories returned ${categoryResponse.status}`);
     if (!passiveResponse.ok) throw new Error(`Passive data returned ${passiveResponse.status}`);
-    const [itemPayload, categoryPayload, passivePayload] = await Promise.all([
+    if (!groupResponse.ok) throw new Error(`Item groups returned ${groupResponse.status}`);
+    const [itemPayload, categoryPayload, passivePayload, groupPayload] = await Promise.all([
       itemResponse.json(),
       categoryResponse.json(),
       passiveResponse.json(),
+      groupResponse.json(),
     ]);
     state.allItems = new Map(Object.entries(itemPayload.data).map(([id, item]) => [id, { ...item, id }]));
     state.items = new Map([...state.allItems].filter(isSummonersRiftItem));
     state.shopCategories = new Map(Object.entries(categoryPayload)
       .map(([id, categories]) => [id, new Set(categories.map((category) => category.toLowerCase()))]));
     state.passives = Array.isArray(passivePayload) ? passivePayload : [];
+    state.itemGroups = indexItemGroups(groupPayload);
     CustomInventory.initialize({
       itemIds: shareableInventoryItemIds(),
       getInventory: () => [...state.inventory],
