@@ -77,6 +77,14 @@
     "note": "15 Ability Power per 100% bonus Mana Regeneration"
   },
   {
+    "item": "Dawncore",
+    "stat": "heal-and-shield-power",
+    "scale": "2%",
+    "cost": "100%",
+    "cost-multiplier": "mana-regen",
+    "note": "2% Heal and Shield Power per 100% bonus Mana Regeneration"
+  },
+  {
     "item": "Endless Hunger",
     "stat": "ability-haste",
     "scale": "5",
@@ -86,12 +94,29 @@
     "item": "Endless Hunger",
     "stat": "ability-haste",
     "scale": "13%",
-    "multiplier": "attack-damage"
+    "multiplier": "attack-damage",
+    "note": "13% (melee) / 10% (ranged)"
   },
   {
     "item": "Swiftmarch",
     "stat": "adaptive",
     "scale": "5%",
     "multiplier": "move-speed"
+  },
+  {
+    "item": "Whispering Circlet",
+    "stat": "heal-and-shield-power",
+    "scale": "0.5%",
+    "cost": "100",
+    "cost-multiplier": "bonus-mana",
+    "note": "0.5% Heal and Shield Power per 100 bonus Mana"
+  },
+  {
+    "item": "Diadem of Songs",
+    "stat": "heal-and-shield-power",
+    "scale": "0.5%",
+    "cost": "100",
+    "cost-multiplier": "bonus-mana",
+    "note": "0.5% Heal and Shield Power per 100 bonus Mana"
   }
 ]

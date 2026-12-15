@@ -1,5 +1,6 @@
 (function exposeLeagueStats(globalScope) {
   const scalarStats = [
+    'heal-and-shield-power',
     'attack-damage',
     'ability-power',
     'armor',
@@ -23,6 +24,7 @@
   ];
 
   const percentStats = new Set([
+    'heal-and-shield-power',
     'attack-speed',
     'lifesteal',
     'critical-strike-chance',
@@ -84,6 +86,8 @@
       'base health regen': 'health-regen',
       'health regen per 5 seconds': 'health-regen',
       'base mana regen': 'mana-regen',
+      'heal and shield power': 'heal-and-shield-power',
+      'heal & shield power': 'heal-and-shield-power',
       'mana regen per 5 seconds': 'mana-regen',
     };
     return labels[normalized] || null;
