@@ -47,12 +47,14 @@ const initialGameState = () => ({
   query: '',
   gold: STARTING_GOLD,
   inventory: [],
+  score: 0,
   gameMode: GAME_MODES[0].id,
   gameStarted: false,
   gameStartedAt: null,
   randomTargetItemIds: [],
   randomTargetStats: null,
   hasImportedTarget: false,
+  importedTargetItemIds: [],
   importedTargetStats: null,
   history: [],
   sellMode: false,
@@ -91,6 +93,13 @@ const elements = {
   endTrack: document.querySelector('#endTrack'),
   endTip: document.querySelector('#endTip'),
   endClose: document.querySelector('#endClose'),
+  endScore: document.querySelector('#endScore'),
+  endShare: document.querySelector('#endShare'),
+  endTime: document.querySelector('#endTime'),
+  endInventory: document.querySelector('#endInventory'),
+  endAnswer: document.querySelector('#endAnswer'),
+  showAnswer: document.querySelector('#showAnswer'),
+  endRetry: document.querySelector('#endRetry'),
   gameModeLabel: document.querySelector('#gameModeLabel'),
   previousGameMode: document.querySelector('#previousGameMode'),
   nextGameMode: document.querySelector('#nextGameMode'),
@@ -105,6 +114,7 @@ const elements = {
   customPopupTitle: document.querySelector('#customPopupTitle'),
   customPopupMessage: document.querySelector('#customPopupMessage'),
   customPopupInput: document.querySelector('#customPopupInput'),
+  customShareText: document.querySelector('#customShareText'),
   customPopupError: document.querySelector('#customPopupError'),
   customPopupCancel: document.querySelector('#customPopupCancel'),
   customPopupConfirm: document.querySelector('#customPopupConfirm'),
@@ -210,31 +220,44 @@ function closeCustomPopup() {
   customPopupMode = null;
 }
 
-function openSharePopup() {
+async function openSharePopup() {
   customPopupMode = 'share';
   elements.customPopupTitle.textContent = 'Share Custom Challenge';
   elements.customPopupMessage.textContent = 'Copy this URL to share your custom challenge!';
-  elements.customPopupInput.readOnly = true;
+  elements.customPopupInput.hidden = true;
+  elements.customShareText.hidden = false;
   elements.customPopupError.hidden = true;
   elements.customPopupCancel.hidden = true;
   elements.customPopupConfirm.textContent = 'CLOSE';
   elements.customPopupConfirm.style.gridColumn = '1 / -1';
+  elements.customPopup.hidden = false;
   try {
-    elements.customPopupInput.value = exportInventory();
+    elements.customShareText.value = `[League Item Puzzle] Try this Custom challenge I made:\n${exportInventory()}`;
   } catch (error) {
-    elements.customPopupInput.value = '';
+    elements.customShareText.value = '';
     elements.customPopupError.textContent = error.message;
     elements.customPopupError.hidden = false;
+    return;
   }
-  elements.customPopup.hidden = false;
-  requestAnimationFrame(() => elements.customPopupInput.select());
+  elements.customShareText.focus();
+  elements.customShareText.select();
+  const message = elements.customShareText.value;
+  try {
+    await navigator.clipboard.writeText(message);
+    if (customPopupMode === 'share' && elements.customShareText.value === message) {
+      elements.customPopupMessage.textContent = 'Challenge copied to clipboard!';
+    }
+  } catch {
+    
+  }
 }
 
 function openImportPopup(url = '', errorMessage = '') {
   customPopupMode = 'import';
   elements.customPopupTitle.textContent = 'Import Custom Challenge';
   elements.customPopupMessage.textContent = 'Paste a shared URL to load the custom challenge!';
-  elements.customPopupInput.readOnly = false;
+  elements.customShareText.hidden = true;
+  elements.customPopupInput.hidden = false;
   elements.customPopupInput.value = url;
   elements.customPopupError.textContent = errorMessage;
   elements.customPopupError.hidden = !errorMessage;
@@ -288,7 +311,7 @@ async function handlePrimaryModeAction() {
     openImportPopup();
     return;
   }
-  if (state.gameMode === 'random' && !generateRandomTarget()) return;
+  if (state.gameMode === 'random' && !state.randomTargetStats && !generateRandomTarget()) return;
 
   const setup = elements.modeSetupControls;
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -343,6 +366,7 @@ function shareableInventoryItemIds() {
 function importCustomTarget(itemIds) {
   const importedItems = itemIds.map((id) => state.allItems.get(id)).filter(Boolean);
   state.importedTargetStats = LeagueStats.aggregateItems(importedItems, state.passives, { adaptiveTarget: ADAPTIVE_FORCE_TARGET });
+  state.importedTargetItemIds = [...itemIds];
   state.hasImportedTarget = true;
   state.gameMode = 'import-custom';
   state.gameStarted = false;
@@ -903,16 +927,23 @@ function renderStatsSection(section, totals, highlightNonZero = false) {
   updatePenetrationStatOverflow();
 }
 
+const targetStatKeys = Array.from(elements.targetStats.querySelectorAll('[data-stat]'), el => el.dataset.stat);
+
+function activeTargetStats() {
+  if (state.gameMode === 'random') return state.randomTargetStats;
+  if (state.gameMode === 'import-custom') return state.importedTargetStats;
+  return null;
+}
+
 function renderTargetStats() {
-  let totals = LeagueStats.createEmptyStats();
-  if (state.gameMode === 'random' && state.randomTargetStats) totals = state.randomTargetStats;
-  if (state.gameMode === 'import-custom' && state.importedTargetStats) totals = state.importedTargetStats;
-  renderStatsSection(elements.targetStats, totals, true);
+  renderStatsSection(elements.targetStats, activeTargetStats() || LeagueStats.createEmptyStats(), true);
 }
 
 function renderCurrentStats() {
   const inventoryItems = state.inventory.map((id) => state.allItems.get(id)).filter(Boolean);
   const totals = LeagueStats.aggregateItems(inventoryItems, state.passives, { adaptiveTarget: ADAPTIVE_FORCE_TARGET });
+  const target = activeTargetStats();
+  state.score = target ? LeagueStats.calculateScore(target, totals, targetStatKeys) : 0;
   renderStatsSection(elements.currentStats, totals);
 }
 
@@ -982,6 +1013,7 @@ function setEndProgress(percent) {
 
 function drawEndProgress(endProgressPercent) {
   if (!elements.endDialog.open) return;
+  elements.endScore.textContent = `${Math.round(endProgressPercent)}%`;
   elements.endProgress.setAttribute('stroke-dasharray', `${endProgressPercent} 100`);
   const track = elements.endTrack;
   const tip = track.getPointAtLength(track.getTotalLength() * endProgressPercent / 100);
@@ -989,12 +1021,36 @@ function drawEndProgress(endProgressPercent) {
   elements.endTip.style.display = endProgressPercent ? '' : 'none';
 }
 
+function renderResultSlots(grid, ids) {
+  grid.replaceChildren(...Array.from({ length: 6 }, (_, index) => {
+    const item = state.allItems.get(ids[index]);
+    const slot = document.createElement('div');
+    slot.className = 'inventory-slot';
+    if (!item) {
+      slot.setAttribute('aria-label', 'Empty inventory slot');
+      return slot;
+    }
+    slot.classList.add('filled');
+    const icon = new Image();
+    icon.src = itemImage(item);
+    icon.alt = icon.title = item.name;
+    slot.append(icon);
+    return slot;
+  }));
+}
+
 function showEndMedallion(percent) {
   if (!Number.isFinite(percent) || elements.endDialog.open) return;
+  const elapsed = state.gameStartedAt === null ? 0 : Math.max(0, Date.now() - state.gameStartedAt);
+  const target = Math.max(0, Math.min(100, percent));
+  elements.endTime.textContent = `${formatStopwatch(elapsed)}.${String(Math.floor(elapsed / 10) % 100).padStart(2, '0')}`;
+  renderResultSlots(elements.endInventory, state.inventory);
+  elements.endAnswer.hidden = true;
+  elements.endAnswer.replaceChildren();
+  elements.endDialog.returnValue = '';
   window.clearInterval(stopwatchInterval);
   stopwatchInterval = null;
   elements.endDialog.showModal();
-  const target = Math.max(0, Math.min(100, percent));
   if (!target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     setEndProgress(target);
     return;
@@ -1011,12 +1067,21 @@ function showEndMedallion(percent) {
   endProgressFrame = requestAnimationFrame(animate);
 }
 
-function resetGame() {
+function resetGame(retry = false) {
+  elements.endShare.textContent = 'SHARE';
   cancelAnimationFrame(endProgressFrame);
   endProgressFrame = null;
-  Object.assign(state, initialGameState());
+  const challenge = retry ? {
+    gameMode: state.gameMode,
+    randomTargetItemIds: state.randomTargetItemIds,
+    randomTargetStats: state.randomTargetStats,
+    hasImportedTarget: state.hasImportedTarget,
+    importedTargetItemIds: state.importedTargetItemIds,
+    importedTargetStats: state.importedTargetStats,
+  } : {};
+  Object.assign(state, initialGameState(), challenge);
   const url = new URL(window.location.href);
-  if (url.searchParams.has('i')) {
+  if (!retry && url.searchParams.has('i')) {
     url.searchParams.delete('i');
     window.history.replaceState(window.history.state, '', url);
   }
@@ -1033,12 +1098,37 @@ function resetGame() {
   elements.start.focus();
 }
 
+function answerItemIds() {
+  return state.gameMode === 'random' ? state.randomTargetItemIds : state.importedTargetItemIds;
+}
+
+async function shareResult() {
+  const startedAt = state.gameStartedAt;
+  const mode = state.gameMode === 'random' ? 'Random' : 'Custom';
+  const url = CustomInventory.challengeUrl(answerItemIds());
+  const message = `[League Item Puzzle] I matched ${Math.round(state.score)}% of a ${mode} build in ${elements.endTime.textContent}!\nTry this challenge: ${url}`;
+  try {
+    await navigator.clipboard.writeText(message);
+    if (elements.endDialog.open && state.gameStartedAt === startedAt) elements.endShare.textContent = 'COPIED';
+  } catch {
+    if (!elements.endDialog.open || state.gameStartedAt !== startedAt) return;
+    window.prompt('Copy your result here!', message);
+  }
+}
+
 function bindControls() {
   elements.end.addEventListener('click', () => {
-    if (state.gameStarted) showEndMedallion(75);
+    if (state.gameStarted) showEndMedallion(state.score);
   });
+  elements.endShare.addEventListener('click', shareResult);
+  elements.showAnswer.addEventListener('click', () => {
+    renderResultSlots(elements.endAnswer, answerItemIds());
+    elements.endAnswer.hidden = false;
+    elements.endClose.focus();
+  });
+  elements.endRetry.addEventListener('click', () => elements.endDialog.close('retry'));
   elements.endClose.addEventListener('click', () => elements.endDialog.close());
-  elements.endDialog.addEventListener('close', resetGame);
+  elements.endDialog.addEventListener('close', () => resetGame(elements.endDialog.returnValue === 'retry'));
   elements.previousGameMode.addEventListener('click', () => cycleGameMode(-1));
   elements.nextGameMode.addEventListener('click', () => cycleGameMode(1));
   elements.start.addEventListener('click', handlePrimaryModeAction);
@@ -1119,7 +1209,7 @@ function bindControls() {
     if (elements.endDialog.open) return;
     const key = event.key.toLowerCase();
     const popupOpen = !elements.customPopup.hidden;
-    if (key === 'p' && document.activeElement !== elements.search && document.activeElement !== elements.customPopupInput) toggleShop();
+    if (key === 'p' && !popupOpen && document.activeElement !== elements.search) toggleShop();
     if ((event.ctrlKey || event.metaKey) && key === 'l' && !popupOpen && !isShopUiLocked()) {
       event.preventDefault();
       elements.search.focus();

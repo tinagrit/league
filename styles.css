@@ -92,11 +92,66 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
 }
 .end-medallion svg { position: absolute; inset: 0; width: 100%; }
 .arc-glow { filter: blur(6px); }
-.end-medallion button {
+.end-results {
+  position: absolute;
+  inset: 21% 0 auto;
+  color: #f0e6d2;
+  text-align: center;
+  font: bold 3.4cqw/1 "Spiegel", sans-serif;
+  text-shadow: 0 1px 4px #001017;
+}
+#endScore { font: bold 14cqw/1.1 "Beaufort for LOL", serif; }
+.result-time {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5cqw;
+  margin: 2cqw 0 6cqw;
+  font-size: 4.6cqw;
+}
+#endTime { font: bold 4.8cqw/1 "Beaufort for LOL", serif; }
+.result-builds {
+  display: grid;
+  grid-template-columns: 14cqw 50cqw;
+  grid-template-rows: repeat(2, 8cqw);
+  justify-content: center;
+  align-items: center;
+  gap: 2cqw;
+  text-align: right;
+}
+.result-slots:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: .4cqw;
+}
+@container (width < 500px) {
+  .result-slots .inventory-slot { width: 8cqw; height: 8cqw; }
+  .result-slots .inventory-slot img { width: 7.2cqw; height: 7.2cqw; }
+  .result-slots .inventory-slot:not(.filled)::before { width: 4.6cqw; height: 4.6cqw; }
+}
+.answer-actions {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqw;
+}
+.answer-actions img { width: 6cqw; filter: brightness(0) invert(1); }
+.answer-actions button {
+  width: 14cqw;
+  height: 5.8cqw;
+  border: 1px solid #b39a68;
+  background: linear-gradient(#263b46, #091920);
+  color: #f0e6d2;
+  font: bold 3cqw "Beaufort for LOL", serif;
+  cursor: pointer;
+}
+#endAnswer:not([hidden]) + .answer-actions { display: none; }
+.end-medallion > button {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 20px;
+  font-size: 4cqw;
   font-weight: bold;
   letter-spacing: .06em;
   cursor: pointer;
@@ -129,7 +184,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   height: 6.5%;
   border: 2px solid #a48a60;
   background: linear-gradient(#26292d, #10161a);
-  font-size: 14px;
+  font-size: 3cqw;
 }
 
 .custom-popup-backdrop {
@@ -164,7 +219,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   text-align: center;
 }
 
-.custom-popup input {
+.custom-popup :is(input, textarea) {
   width: 100%;
   height: 38px;
   padding: 0 10px;
@@ -175,7 +230,8 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   font: 13px "Spiegel", sans-serif;
 }
 
-.custom-popup input:focus { border-color: var(--gold-bright); }
+.custom-popup textarea { height: 6em; padding: 10px; line-height: 1.3; resize: vertical; }
+.custom-popup :is(input, textarea):focus { border-color: var(--gold-bright); }
 .custom-popup-error { margin: 8px 0 0; color: #d97868; font: 13px "Spiegel", sans-serif; }
 .custom-popup-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 16px; }
 .custom-popup-actions .transaction-button,
@@ -502,8 +558,9 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   transform: rotate(45deg);
 }
 
-.inventory-slot.filled { border-color: #78683e; cursor: pointer; }
-.inventory-slot.filled:hover { border-color: var(--gold-bright); }
+.inventory-slot.filled { border-color: #78683e; }
+button.inventory-slot.filled { cursor: pointer; }
+button.inventory-slot.filled:hover { border-color: var(--gold-bright); }
 .inventory-slot.sellable { box-shadow: inset 0 0 0 2px #8c4b3f; }
 .inventory-slot img { width: 36px; height: 36px; }
 

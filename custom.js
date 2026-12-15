@@ -91,16 +91,20 @@
     return inventoryIds;
   }
 
-  function exportInventory() {
+  function challengeUrl(itemIds) {
     if (!runtime) throw new Error('The shop must finish loading before inventory can be exported.');
     const url = new URL(globalScope.location.href);
-    url.searchParams.set('i', runtime.codec.encode(runtime.getInventory()));
-    const link = url.toString();
+    url.searchParams.set('i', runtime.codec.encode(itemIds));
+    return url.toString();
+  }
+
+  function exportInventory() {
+    const link = challengeUrl(runtime?.getInventory());
     console.info(link);
     return link;
   }
 
-  const api = Object.freeze({ createCodec, initialize, importFromUrl, exportInventory });
+  const api = Object.freeze({ createCodec, initialize, importFromUrl, challengeUrl, exportInventory });
   globalScope.CustomInventory = api;
   globalScope.exportInventory = exportInventory;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

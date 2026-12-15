@@ -231,6 +231,35 @@
     return totals;
   }
 
+  function calculateScore(target, current, keys = Object.keys(target)) {
+    let credit = 0;
+    let count = 0;
+
+    function compare(goal, actual = 0) {
+      if (!goal) return;
+      const error = Math.abs(actual - goal) / Math.abs(goal);
+      credit += Math.max(0, 1 - error);
+      count += 1;
+    }
+
+    for (const key of keys) {
+      const goal = target[key];
+      const actual = current[key];
+      if (key === 'armor-penetration' || key === 'magic-penetration') {
+        compare(goal?.flat, actual?.flat);
+        compare(goal?.percent, actual?.percent);
+      } else if (key === 'health-regen' || key === 'mana-regen') {
+        compare((goal?.flat || 0) + (goal?.percent || 0),
+          (actual?.flat || 0) + (actual?.percent || 0));
+      } else if (key === 'move-speed') {
+        compare(scaledMoveSpeed(goal), scaledMoveSpeed(actual));
+      } else {
+        compare(goal, actual);
+      }
+    }
+    return count ? credit * 100 / count : 0;
+  }
+
   function formatNumber(value) {
     const rounded = Math.round((value + Number.EPSILON) * 100) / 100;
     return Number.isInteger(rounded) ? String(rounded) : String(rounded).replace(/0+$/, '').replace(/\.$/, '');
@@ -260,6 +289,7 @@
     statsForItem,
     applyPassives,
     aggregateItems,
+    calculateScore,
     formatStat,
   });
 

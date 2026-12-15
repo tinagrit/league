@@ -230,6 +230,21 @@
           </g>
           <path d="M150 431 Q250 487 350 431" stroke="url(#endGold)" stroke-width="2"/>
         </svg>
+        <div class="end-results">
+          <strong id="endScore"></strong>
+          <div class="result-time">TIME <span id="endTime"></span></div>
+          <div class="result-builds">
+            <span>YOURS</span>
+            <div class="result-slots" id="endInventory"></div>
+            <span>ANSWER</span>
+            <div class="result-slots" id="endAnswer" hidden></div>
+            <div class="answer-actions">
+              <img src="staticons/hidden.png" alt="">
+              <button id="showAnswer" type="button" aria-controls="endAnswer">SHOW</button>
+              <button id="endRetry" type="button">RETRY</button>
+            </div>
+          </div>
+        </div>
         <button id="endShare" type="button">SHARE</button>
         <button id="endClose" type="button">CLOSE</button>
       </div>
@@ -240,6 +255,7 @@
         <h2 id="customPopupTitle">Custom Build</h2>
         <p id="customPopupMessage"></p>
         <input id="customPopupInput" type="url" aria-label="Custom build URL" autocomplete="off" spellcheck="false">
+        <textarea id="customShareText" aria-label="Custom challenge message" readonly hidden></textarea>
         <p class="custom-popup-error" id="customPopupError" role="alert" hidden></p>
         <div class="custom-popup-actions">
           <button class="transaction-button" id="customPopupCancel" type="button">CANCEL</button>
