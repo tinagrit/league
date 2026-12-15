@@ -1,4 +1,4 @@
-const PATCH_VERSION = "16.20.1";
+const PATCH_VERSION = "16.24.1";
 
 const DRAGONTAIL_PATH = `dragontail/${PATCH_VERSION}`;
 const DATA_PATH = `${DRAGONTAIL_PATH}/data/en_US/item.json`;
