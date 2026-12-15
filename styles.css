@@ -92,6 +92,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   margin: 0 0 12px;
   color: #9dafae;
   font: 14px/1.45 "Spiegel", sans-serif;
+  text-align: center;
 }
 
 .custom-popup input {
@@ -565,22 +566,24 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
 .build-slot.purchase-blocked::after,
 .overflow-item.purchase-blocked::after,
 .tree-node.purchase-blocked::after {
+  content: "";
   position: absolute;
   z-index: 3;
-  line-height: 1;
   pointer-events: none;
 }
 
 .restriction-owned::after {
-  content: "✓";
-  color: #55dfff;
-  font: bold 28px/1 "Spiegel", sans-serif;
-  text-shadow: 0 1px 4px #00191f, 0 0 7px rgba(24, 190, 225, .72);
+  width: 28px;
+  height: 28px;
+  background-color: #55dfff;
+  mask: url("staticons/checkmark.png") center / contain no-repeat;
 }
 
 .restriction-locked::after {
-  content: "🔒";
-  font-size: 14px;
+  width: 12px;
+  height: 12px;
+  background: url("staticons/padlock.png") center / contain no-repeat;
+  filter: brightness(0) invert(1);
 }
 
 .item-tile.restriction-owned::after {
@@ -615,7 +618,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
 
 .item-tile.restriction-locked::after,
 .tree-node.restriction-locked::after {
-  bottom: 2px;
+  bottom: 5px;
   left: 50%;
   transform: translateX(-50%);
 }
