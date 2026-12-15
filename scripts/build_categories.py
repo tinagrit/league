@@ -122,7 +122,7 @@ def main():
     parser.add_argument("--patch", help="Specific Data Dragon patch (default: latest)")
     parser.add_argument("--items", type=Path, help="Use existing Data Dragon item.json")
     parser.add_argument("--lua", type=Path, help="Use downloaded wiki Lua source")
-    parser.add_argument("--output", type=Path, default=Path("shopCategories.json"))
+    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().with_name("categories.json"))
     args = parser.parse_args()
 
     source = args.lua.read_text(encoding="utf-8") if args.lua else fetch_wiki_source()

@@ -2,9 +2,9 @@ const PATCH_VERSION = "16.20.1";
 
 const DRAGONTAIL_PATH = `dragontail/${PATCH_VERSION}`;
 const DATA_PATH = `${DRAGONTAIL_PATH}/data/en_US/item.json`;
-const SHOP_CATEGORIES_PATH = 'categories.json';
-const PASSIVE_PATH = 'passive.json';
-const GROUPS_PATH = 'groups.json';
+const SHOP_CATEGORIES_PATH = 'scripts/categories.json';
+const PASSIVE_PATH = 'scripts/passive.json';
+const GROUPS_PATH = 'scripts/groups.json';
 const ITEM_IMAGE_PATH = `${DRAGONTAIL_PATH}/img/item/`;
 const STARTING_GOLD = 20000;
 const UTILITY_IDS = ['2138', '2139', '2140'];
@@ -414,7 +414,7 @@ function statIcon(line) {
 function addStatIcons(description) {
   return description.replace(/<stats>([\s\S]*?)<\/stats>/gi, (_match, contents) => {
     const lines = contents.split(/<br\s*\/?\s*>/i).filter((line) => line.trim());
-    return `<stats>${lines.map((line) => `<span class="item-stat"><img class="item-stat-icon" src="staticons/${statIcon(line)}" alt="">${line}</span>`).join('')}</stats>`;
+    return `<stats>${lines.map((line) => `<span class="item-stat"><img class="item-stat-icon" src="assets/staticons/${statIcon(line)}" alt="">${line}</span>`).join('')}</stats>`;
   });
 }
 

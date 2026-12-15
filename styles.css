@@ -86,7 +86,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   position: absolute;
   inset: 11.5%;
   border-radius: 50%;
-  background: url("staticons/background.png") center / cover;
+  background: url("assets/staticons/background.png") center / cover;
   box-shadow: inset 0 0 40px #00141e99;
   filter: brightness(0.5);
 }
@@ -605,7 +605,7 @@ button.inventory-slot.filled:hover { border-color: var(--gold-bright); }
   height: 14px;
   display: inline-block;
   flex: 0 0 auto;
-  background: url("staticons/gold_white.webp") center / contain no-repeat;
+  background: url("assets/staticons/gold_white.webp") center / contain no-repeat;
 }
 .coin.large { width: 17px; height: 17px; }
 
@@ -770,13 +770,13 @@ button.inventory-slot.filled:hover { border-color: var(--gold-bright); }
   width: 28px;
   height: 28px;
   background-color: #55dfff;
-  mask: url("staticons/checkmark.png") center / contain no-repeat;
+  mask: url("assets/staticons/checkmark.png") center / contain no-repeat;
 }
 
 .restriction-locked::after {
   width: 12px;
   height: 12px;
-  background: url("staticons/padlock.png") center / contain no-repeat;
+  background: url("assets/staticons/padlock.png") center / contain no-repeat;
   filter: brightness(0) invert(1);
 }
 
