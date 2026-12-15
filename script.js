@@ -1,10 +1,11 @@
 const PATCH_VERSION = "16.20.1";
 
-const DATA_PATH = `dragontail/${PATCH_VERSION}/data/en_US/item.json`;
+const DRAGONTAIL_PATH = `dragontail/${PATCH_VERSION}`;
+const DATA_PATH = `${DRAGONTAIL_PATH}/data/en_US/item.json`;
 const SHOP_CATEGORIES_PATH = 'categories.json';
 const PASSIVE_PATH = 'passive.json';
 const GROUPS_PATH = 'groups.json';
-const ITEM_IMAGE_PATH = `dragontail/${PATCH_VERSION}/img/item/`;
+const ITEM_IMAGE_PATH = `${DRAGONTAIL_PATH}/img/item/`;
 const STARTING_GOLD = 20000;
 const UTILITY_IDS = ['2138', '2139', '2140'];
 const BOOT_IDS = ['1001', '3006', '3008', '3009', '3020', '3047', '3111', '3158'];
@@ -1058,6 +1059,9 @@ function bindControls() {
 }
 
 async function init() {
+  document.querySelectorAll('img[data-item-icon]').forEach((image) => {
+    image.src = `${ITEM_IMAGE_PATH}${image.dataset.itemIcon}.png`;
+  });
   renderGameMode();
   renderInventory();
   bindPenetrationOverflowHandling();
