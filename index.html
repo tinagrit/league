@@ -198,6 +198,43 @@
       <div class="shop-lock-overlay" id="shopLockOverlay" aria-hidden="true" hidden></div>
     </section>
 
+    <dialog class="end-dialog" id="endDialog" aria-label="End game">
+      <div class="end-medallion">
+        <svg viewBox="0 0 500 500" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="endGold" x2="0" y2="1">
+              <stop stop-color="#d4ba80"/><stop offset=".5" stop-color="#685337"/><stop offset="1" stop-color="#bb9259"/>
+            </linearGradient>
+            <path id="endTrack" d="M148 423 A201 201 0 1 1 352 423" pathLength="100"/>
+            <clipPath id="shareCurve" clipPathUnits="objectBoundingBox">
+              <path d="M.09 0 H.91 L1 .65 Q.5 1.35 0 .65 Z"/>
+            </clipPath>
+            <radialGradient id="tipLight">
+              <stop stop-color="white"/>
+              <stop offset=".18" stop-color="#baffff"/>
+              <stop offset=".45" stop-color="#21faff" stop-opacity=".65"/>
+              <stop offset="1" stop-color="#00dcff" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="250" cy="250" r="247" stroke="url(#endGold)" stroke-width="2"/>
+          <circle cx="250" cy="250" r="192" stroke="url(#endGold)" stroke-width="3"/>
+          <use href="#endTrack" stroke="url(#endGold)" stroke-width="18"/>
+          <use href="#endTrack" stroke="#06151d" stroke-width="14"/>
+          <g id="endProgress">
+            <use href="#endTrack" stroke="#00caff" stroke-width="14" class="arc-glow"/>
+            <use href="#endTrack" stroke="#13cde8" stroke-width="11"/>
+            <use href="#endTrack" stroke="#a5faff" stroke-width="4"/>
+          </g>
+          <g id="endTip" fill="url(#tipLight)">
+            <circle r="18"/>
+          </g>
+          <path d="M150 431 Q250 487 350 431" stroke="url(#endGold)" stroke-width="2"/>
+        </svg>
+        <button id="endShare" type="button">SHARE</button>
+        <button id="endClose" type="button">CLOSE</button>
+      </div>
+    </dialog>
+
     <div class="custom-popup-backdrop" id="customPopup" hidden>
       <section class="custom-popup" role="dialog" aria-modal="true" aria-labelledby="customPopupTitle">
         <h2 id="customPopupTitle">Custom Build</h2>

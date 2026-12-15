@@ -38,12 +38,7 @@ const FILTERS = {
   Sustain: { label: 'Lifesteal & Omnivamp', tags: ['LifeSteal', 'SpellVamp'] },
 };
 
-const state = {
-  allItems: new Map(),
-  items: new Map(),
-  shopCategories: new Map(),
-  itemGroups: new Map(),
-  passives: [],
+const initialGameState = () => ({
   rootId: null,
   detailId: null,
   filters: new Set(),
@@ -62,6 +57,15 @@ const state = {
   history: [],
   sellMode: false,
   buildOverflowOpen: false,
+});
+
+const state = {
+  allItems: new Map(),
+  items: new Map(),
+  shopCategories: new Map(),
+  itemGroups: new Map(),
+  passives: [],
+  ...initialGameState(),
 };
 
 const elements = {
@@ -82,6 +86,11 @@ const elements = {
   activeGameControls: document.querySelector('#activeGameControls'),
   gameStopwatch: document.querySelector('#gameStopwatch'),
   end: document.querySelector('#endButton'),
+  endDialog: document.querySelector('#endDialog'),
+  endProgress: document.querySelector('#endProgress'),
+  endTrack: document.querySelector('#endTrack'),
+  endTip: document.querySelector('#endTip'),
+  endClose: document.querySelector('#endClose'),
   gameModeLabel: document.querySelector('#gameModeLabel'),
   previousGameMode: document.querySelector('#previousGameMode'),
   nextGameMode: document.querySelector('#nextGameMode'),
@@ -962,7 +971,74 @@ function updateTopTabs() {
   });
 }
 
+let endProgressFrame = null;
+
+function setEndProgress(percent) {
+  if (!Number.isFinite(percent)) return;
+  cancelAnimationFrame(endProgressFrame);
+  endProgressFrame = null;
+  drawEndProgress(Math.max(0, Math.min(100, percent)));
+}
+
+function drawEndProgress(endProgressPercent) {
+  if (!elements.endDialog.open) return;
+  elements.endProgress.setAttribute('stroke-dasharray', `${endProgressPercent} 100`);
+  const track = elements.endTrack;
+  const tip = track.getPointAtLength(track.getTotalLength() * endProgressPercent / 100);
+  elements.endTip.setAttribute('transform', `translate(${tip.x} ${tip.y})`);
+  elements.endTip.style.display = endProgressPercent ? '' : 'none';
+}
+
+function showEndMedallion(percent) {
+  if (!Number.isFinite(percent) || elements.endDialog.open) return;
+  window.clearInterval(stopwatchInterval);
+  stopwatchInterval = null;
+  elements.endDialog.showModal();
+  const target = Math.max(0, Math.min(100, percent));
+  if (!target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    setEndProgress(target);
+    return;
+  }
+
+  setEndProgress(0);
+  const start = performance.now();
+  function animate(now) {
+    if (!elements.endDialog.open) return;
+    const t = Math.min(1, Math.max(0, (now - start) / 500));
+    drawEndProgress(target * t * (2 - t));
+    endProgressFrame = t < 1 ? requestAnimationFrame(animate) : null;
+  }
+  endProgressFrame = requestAnimationFrame(animate);
+}
+
+function resetGame() {
+  cancelAnimationFrame(endProgressFrame);
+  endProgressFrame = null;
+  Object.assign(state, initialGameState());
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('i')) {
+    url.searchParams.delete('i');
+    window.history.replaceState(window.history.state, '', url);
+  }
+  elements.search.value = '';
+  setInstructionsOpen(false);
+  updateFilterButtons();
+  updateTopTabs();
+  renderGameMode();
+  renderInventory();
+  renderCatalog();
+  selectCatalogItem('3036');
+  elements.itemGrid.parentElement.scrollTop = 0;
+  elements.itemDetails.scrollTop = 0;
+  elements.start.focus();
+}
+
 function bindControls() {
+  elements.end.addEventListener('click', () => {
+    if (state.gameStarted) showEndMedallion(75);
+  });
+  elements.endClose.addEventListener('click', () => elements.endDialog.close());
+  elements.endDialog.addEventListener('close', resetGame);
   elements.previousGameMode.addEventListener('click', () => cycleGameMode(-1));
   elements.nextGameMode.addEventListener('click', () => cycleGameMode(1));
   elements.start.addEventListener('click', handlePrimaryModeAction);
@@ -1040,6 +1116,7 @@ function bindControls() {
   elements.shopClosed.addEventListener('click', () => toggleShop(true));
 
   document.addEventListener('keydown', (event) => {
+    if (elements.endDialog.open) return;
     const key = event.key.toLowerCase();
     const popupOpen = !elements.customPopup.hidden;
     if (key === 'p' && document.activeElement !== elements.search && document.activeElement !== elements.customPopupInput) toggleShop();

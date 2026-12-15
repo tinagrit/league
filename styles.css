@@ -63,6 +63,75 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold-bright
   backdrop-filter: grayscale(.7) brightness(.72);
 }
 
+.end-dialog {
+  width: min(500px, 94vw, 82vh);
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #f0e6d2;
+  font-family: "Beaufort for LOL", serif;
+  container-type: inline-size;
+}
+.end-dialog::backdrop { background: rgba(0, 4, 7, .83); }
+.end-medallion {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #03131b 58%, #010708b8 69%, transparent 70%);
+}
+.end-medallion::before {
+  content: "";
+  position: absolute;
+  inset: 11.5%;
+  border-radius: 50%;
+  background: url("staticons/background.png") center / cover;
+  box-shadow: inset 0 0 40px #00141e99;
+  filter: brightness(0.5);
+}
+.end-medallion svg { position: absolute; inset: 0; width: 100%; }
+.arc-glow { filter: blur(6px); }
+.end-medallion button {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 20px;
+  font-weight: bold;
+  letter-spacing: .06em;
+  cursor: pointer;
+}
+.end-medallion button:is(:hover, :focus-visible) { filter: brightness(1.45); }
+#endShare {
+  bottom: 7%;
+  width: 42%;
+  height: 12%;
+  padding: 0 0 1%;
+  border: 0;
+  background: #ad8957;
+  clip-path: url(#shareCurve);
+}
+#endShare::before, #endShare::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 2px 3px;
+  clip-path: inherit;
+  background: linear-gradient(#39f9ff, #027790);
+}
+#endShare::after {
+  inset: 5px 7px;
+  background: linear-gradient(#071724, #153649);
+}
+#endClose {
+  bottom: -2.5%;
+  width: 23%;
+  height: 6.5%;
+  border: 2px solid #a48a60;
+  background: linear-gradient(#26292d, #10161a);
+  font-size: 14px;
+}
+
 .custom-popup-backdrop {
   position: fixed;
   z-index: 200;
