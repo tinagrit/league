@@ -9,7 +9,7 @@ const STARTING_GOLD = 20000;
 const UTILITY_IDS = ['2138', '2139', '2140'];
 const BOOT_IDS = ['1001', '3006', '3008', '3009', '3020', '3047', '3111', '3158'];
 const EPIC_BOOT_IDS = BOOT_IDS.filter((id) => id !== '1001');
-const JUNGLE_COMPANION_IDS = new Set(['1101', '1102', '1103', '1105', '1106', '1107']);
+const JUNGLE_COMPANION_IDS = new Set(['1101', '1102', '1103', '1105', '1106', '1107', '2421']);
 const TIER_ORDER = ['Starter', 'Basic', 'Epic', 'Legendary'];
 const BUILD_GRID_SIZE = 6;
 const ADAPTIVE_FORCE_TARGET = 'ability-power';
