@@ -28,6 +28,17 @@
   <meta name="twitter:image" content="https://league.tinagrit.com/assets/og-icon.png">
 </head>
 <body>
+  <div id="mobile-support"><h1>Your window is too narrow. Mobile and narrow screen support are coming later.</h1></div>
+  <style>
+    #mobile-support {
+      padding: 25px; background-color: rgb(5, 22, 27);
+      display: block; position: absolute; top: 0; left: 0; z-index: 99;
+      height: 100vh; width: 100vw; 
+    }
+    @media screen and (min-width: 915px) {
+      #mobile-support {display: none};
+    }
+  </style>
   <main class="game-stage">
 
     <section class="shop-window" id="shop" aria-label="Item shop">
