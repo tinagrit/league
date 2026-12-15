@@ -3,12 +3,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#07171d">
-  <meta name="description" content="An interactive League of Legends item shop powered by local Data Dragon assets.">
+  <meta name="theme-color" content="#C8AA6E">
   <title>League Item Puzzle</title>
   <link rel="stylesheet" href="beaufort/stylesheet.css">
   <link rel="stylesheet" href="spiegel/stylesheet.css">
   <link rel="stylesheet" href="styles.css">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+
+  <meta name="description" content="How fast can you match the stats of a hidden League build? Try a random puzzle or create a custom one.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="League Item Puzzle">
+  <meta property="og:title" content="League Item Puzzle">
+  <meta property="og:description" content="How fast can you match the stats of a hidden League build? Try a random puzzle or create a custom one.">
+  <meta property="og:url" content="https://league.tinagrit.com/">
+  <meta property="og:image" content="https://league.tinagrit.com/assets/og-icon.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="320">
+  <meta property="og:image:height" content="320">
+  <meta property="og:image:alt" content="League Item Puzzle">
+
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="League Item Puzzle">
+  <meta name="twitter:description" content="Can you match the stats of a hidden League build?">
+  <meta name="twitter:image" content="https://league.tinagrit.com/assets/og-icon.png">
 </head>
 <body>
   <main class="game-stage">
@@ -17,6 +34,7 @@
       <aside class="utility-panel" aria-label="Quick-buy items and inventory">
         <div class="utility-section heading-section">
           <div class="heading-content">
+            <img src="./puzzle.svg" alt="">
             <h1>League Item<br>Puzzle <button class="instructions-button" id="instructionsButton" type="button" aria-label="Show instructions" aria-controls="instructionsPopover" aria-expanded="false">i</button></h1>
           </div>
           <div class="instructions-popover" id="instructionsPopover" role="dialog" aria-label="Instructions" hidden>
